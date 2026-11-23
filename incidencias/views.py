@@ -1,119 +1,315 @@
 import math
-from datetime import timedelta
-from django.shortcuts import render
+from django.conf import settings
+from django.core.mail import send_mail
+from django.contrib.auth.tokens import default_token_generator
+from django.db import transaction
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.utils.encoding import force_bytes, force_str
 from django.utils import timezone
+from django.shortcuts import render
+from django.http import JsonResponse
 from rest_framework import viewsets, status, permissions
 from rest_framework.decorators import action
-from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import Usuario, ClasificacionRiesgo, Incidencia, HistorialEstado
+from .models import Usuario, ClasificacionRiesgo, Incidencia, HistorialEstado, ReporteClimatico
 from .serializers import (
-    UsuarioSerializer,
-    RegisterSerializer,
-    ClasificacionRiesgoSerializer,
-    IncidenciaPublicaSerializer,
+    RegistroCiudadanoSerializer,
+    LoginCiudadanoSerializer,
+    NuevaPasswordSerializer,
+    PerfilUsuarioSerializer,
+    IncidenciaSerializer,
     IncidenciaMunicipalSerializer,
+    ReporteClimaticoSerializer,
 )
 
+def vista_error_404(request, exception=None):
+    return render(request, '404.html', status=404)
 
-def distancia_haversine_metros(lat1, lon1, lat2, lon2):
-    r = 6371000.0
-    phi1 = math.radians(lat1)
-    phi2 = math.radians(lat2)
-    dphi = math.radians(lat2 - lat1)
-    dlambda = math.radians(lon2 - lon1)
-    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
-    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+def enviar_correo_verificacion(request, user):
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    enlace = request.build_absolute_uri(f"/verificar-cuenta/?uid={uid}&token={token}")
 
-
-def procesar_expiracion_temporal():
-    """
-    HU-02: Caduca automáticamente los eventos temporales cuyo TTL ha vencido
-    y registra el evento en HistorialEstado.
-    """
-    ahora = timezone.now()
-    temporales_activas = Incidencia.objects.select_related('clasificacion').filter(
-        clasificacion__tipo='Temporal',
-        estado_actual__in=['Reportado', 'Verificado', 'En Reparación'],
+    asunto = "Verifica tu cuenta — SEG-VIAL Curicó"
+    mensaje_texto = (
+        f"Hola {user.username},\n\n"
+        f"Tu cuenta en SEG-VIAL Curicó fue creada correctamente.\n"
+        f"Para activar tu cuenta e iniciar sesión, abre el siguiente enlace:\n\n"
+        f"{enlace}\n\n"
+        f"Si no creaste esta cuenta, puedes ignorar este mensaje."
     )
-    for inc in temporales_activas:
-        limite = inc.fecha_creacion + timedelta(hours=inc.clasificacion.duracion_horas)
-        if ahora >= limite:
-            inc.estado_actual = 'Expirado'
-            inc.save(update_fields=['estado_actual'])
-            HistorialEstado.objects.create(
-                incidencia=inc,
-                estado='Expirado',
-                fecha=ahora,
-                observacion=f'Expiración automática tras {inc.clasificacion.duracion_horas}h (TTL).',
-            )
+    mensaje_html = f"""
+    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
+      <h2 style="color: #0f172a; margin-top: 0;">Bienvenido a SEG-VIAL Curicó</h2>
+      <p style="color: #475569; font-size: 14px; line-height: 1.5;">
+        Hola <strong>{user.username}</strong>, tu cuenta fue creada correctamente. Para habilitar el inicio de sesión, confirma tu dirección de correo electrónico:
+      </p>
+      <div style="text-align: center; margin: 24px 0;">
+        <a href="{enlace}" style="background-color: #1d4ed8; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 14px; display: inline-block;">
+          Verificar mi correo
+        </a>
+      </div>
+      <p style="color: #64748b; font-size: 12px; word-break: break-all;">
+        Si el botón no funciona, copia y pega este enlace en tu navegador:<br>{enlace}
+      </p>
+    </div>
+    """
+    send_mail(
+        asunto,
+        mensaje_texto,
+        settings.DEFAULT_FROM_EMAIL,
+        [user.email],
+        html_message=mensaje_html,
+        fail_silently=False,
+    )
+    return enlace
 
 
-# ==================== VISTAS HTML (PWA CIUDADANA Y DASHBOARD MUNICIPAL) ====================
+def enviar_correo_recuperacion(request, user):
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    enlace = request.build_absolute_uri(f"/restablecer-password/?uid={uid}&token={token}")
 
+    asunto = "Recuperación de contraseña — SEG-VIAL Curicó"
+    mensaje_texto = (
+        f"Hola {user.username},\n\n"
+        f"Recibimos una solicitud para cambiar tu contraseña en SEG-VIAL Curicó.\n"
+        f"Ingresa al siguiente enlace para definir una nueva contraseña:\n\n"
+        f"{enlace}\n\n"
+        f"Si no solicitaste este cambio, ignora este correo."
+    )
+    mensaje_html = f"""
+    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
+      <h2 style="color: #0f172a; margin-top: 0;">Recuperar contraseña</h2>
+      <p style="color: #475569; font-size: 14px; line-height: 1.5;">
+        Hola <strong>{user.username}</strong>, presiona el siguiente botón para establecer una nueva contraseña en tu cuenta de SEG-VIAL Curicó:
+      </p>
+      <div style="text-align: center; margin: 24px 0;">
+        <a href="{enlace}" style="background-color: #1d4ed8; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 14px; display: inline-block;">
+          Cambiar contraseña
+        </a>
+      </div>
+      <p style="color: #64748b; font-size: 12px; word-break: break-all;">
+        O copia este enlace en tu navegador:<br>{enlace}
+      </p>
+    </div>
+    """
+    send_mail(
+        asunto,
+        mensaje_texto,
+        settings.DEFAULT_FROM_EMAIL,
+        [user.email],
+        html_message=mensaje_html,
+        fail_silently=False,
+    )
+    return enlace
+
+
+# --- VISTAS HTML ---
 def vista_reporte_ciudadano(request):
     clasificaciones = ClasificacionRiesgo.objects.all().order_by('tipo', 'nombre_evento')
     return render(request, 'reporte_ciudadano.html', {'clasificaciones': clasificaciones})
 
 
 def vista_dashboard_municipal(request):
-    clasificaciones = ClasificacionRiesgo.objects.all().order_by('tipo', 'nombre_evento')
-    return render(request, 'dashboard_municipal.html', {'clasificaciones': clasificaciones})
+    return render(request, 'dashboard_municipal.html')
 
 
-# ==================== ENDPOINTS DE AUTENTICACIÓN Y PERFIL ====================
+def vista_verificar_cuenta(request):
+    uidb64 = request.GET.get('uid', '')
+    token = request.GET.get('token', '')
+    exito = False
+    mensaje = "El enlace de verificación no es válido o ya expiró."
 
-class RegisterView(APIView):
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = Usuario.objects.get(pk=uid)
+        if default_token_generator.check_token(user, token):
+            user.email_verificado = True
+            user.save(update_fields=['email_verificado'])
+            exito = True
+            mensaje = f"¡Correo verificado correctamente para {user.username}! Ya puedes iniciar sesión en la aplicación."
+    except Exception:
+        pass
+
+    return render(request, 'verificar_email.html', {'exito': exito, 'mensaje': mensaje})
+
+
+def vista_restablecer_password(request):
+    uidb64 = request.GET.get('uid', '')
+    token = request.GET.get('token', '')
+    valido = False
+
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = Usuario.objects.get(pk=uid)
+        if default_token_generator.check_token(user, token):
+            valido = True
+    except Exception:
+        pass
+
+    return render(request, 'restablecer_password.html', {
+        'valido': valido,
+        'uid': uidb64,
+        'token': token
+    })
+
+
+def manifest_pwa(request):
+    return JsonResponse({
+        "name": "SEG-VIAL Curicó",
+        "short_name": "VialCuricó",
+        "start_url": "/reportar/",
+        "display": "standalone",
+        "background_color": "#0f172a",
+        "theme_color": "#0f172a",
+        "icons": []
+    })
+
+
+# --- API AUTENTICACIÓN Y PERFIL ---
+class RegistroCiudadanoView(APIView):
     permission_classes = [permissions.AllowAny]
-    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def post(self, request):
-        serializer = RegisterSerializer(data=request.data)
-        if serializer.is_valid():
-            user = serializer.save()
-            refresh = RefreshToken.for_user(user)
+        serializer = RegistroCiudadanoSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            with transaction.atomic():
+                user = serializer.save()
+                enlace = enviar_correo_verificacion(request, user)
+        except Exception as e:
             return Response(
-                {
-                    'access': str(refresh.access_token),
-                    'refresh': str(refresh),
-                    'usuario': UsuarioSerializer(user, context={'request': request}).data,
-                },
-                status=status.HTTP_201_CREATED,
+                {"detail": f"No se pudo enviar el correo de verificación. Revisa tu conexión o configuración SMTP ({str(e)})."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        respuesta = {
+            "mensaje": f"Cuenta creada correctamente. Se envió un correo de verificación a {user.email}.",
+            "email": user.email,
+        }
+        if not getattr(settings, 'EMAIL_HOST_USER', ''):
+            respuesta["dev_verify_url"] = enlace
+
+        return Response(respuesta, status=status.HTTP_201_CREATED)
 
 
-class PerfilView(APIView):
+class ReenviarVerificacionView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email = request.data.get('email', '').strip().lower()
+        user = Usuario.objects.filter(email__iexact=email).first()
+        if not user:
+            return Response({"detail": "No existe una cuenta asociada a ese correo."}, status=status.HTTP_404_NOT_FOUND)
+        if user.email_verificado:
+            return Response({"mensaje": "Este correo ya se encuentra verificado. Puedes iniciar sesión."})
+
+        try:
+            enlace = enviar_correo_verificacion(request, user)
+        except Exception as e:
+            return Response({"detail": f"Error al reenviar el correo: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        resp = {"mensaje": f"Se reenvió el correo de verificación a {user.email}."}
+        if not getattr(settings, 'EMAIL_HOST_USER', ''):
+            resp["dev_verify_url"] = enlace
+        return Response(resp)
+
+
+class LoginCiudadanoView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        serializer = LoginCiudadanoSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        user = serializer.validated_data['user']
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+            "usuario": PerfilUsuarioSerializer(user).data
+        })
+
+
+class RecuperarPasswordView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email = request.data.get('email', '').strip().lower()
+        if not email:
+            return Response({"detail": "Ingresa tu correo electrónico."}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = Usuario.objects.filter(email__iexact=email).first()
+        if not user:
+            return Response({"detail": "No encontramos ninguna cuenta registrada con ese correo."}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            enlace = enviar_correo_recuperacion(request, user)
+        except Exception as e:
+            return Response({"detail": f"No se pudo enviar el correo de recuperación: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        resp = {"mensaje": f"Se envió un correo a {user.email} con el enlace para restablecer tu contraseña."}
+        if not getattr(settings, 'EMAIL_HOST_USER', ''):
+            resp["dev_reset_url"] = enlace
+        return Response(resp)
+
+
+class ConfirmarPasswordView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        serializer = NuevaPasswordSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            uid = force_str(urlsafe_base64_decode(serializer.validated_data['uid']))
+            user = Usuario.objects.get(pk=uid)
+        except Exception:
+            return Response({"detail": "Enlace de recuperación inválido."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not default_token_generator.check_token(user, serializer.validated_data['token']):
+            return Response({"detail": "El enlace de recuperación ha expirado o ya fue utilizado."}, status=status.HTTP_400_BAD_REQUEST)
+
+        user.set_password(serializer.validated_data['new_password'])
+        user.email_verificado = True
+        user.save()
+        return Response({"mensaje": "Contraseña actualizada correctamente. Ya puedes iniciar sesión."})
+
+
+class PerfilUsuarioView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request):
-        return Response(UsuarioSerializer(request.user, context={'request': request}).data)
+        return Response(PerfilUsuarioSerializer(request.user).data)
 
     def patch(self, request):
-        serializer = UsuarioSerializer(
-            request.user, data=request.data, partial=True, context={'request': request}
-        )
+        serializer = PerfilUsuarioSerializer(request.user, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-# ==================== API CIUDADANA (PÚBLICA / ANÓNIMA) ====================
+# --- API INCIDENCIAS CIUDADANAS Y MUNICIPALES ---
+def distancia_metros(lat1, lon1, lat2, lon2):
+    R = 6371000
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlambda = math.radians(lon2 - lon1)
+    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
+    return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
-class ClasificacionRiesgoViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = ClasificacionRiesgo.objects.all()
-    serializer_class = ClasificacionRiesgoSerializer
-    permission_classes = [permissions.AllowAny]
 
-
-class IncidenciaCiudadanaViewSet(viewsets.ModelViewSet):
-    serializer_class = IncidenciaPublicaSerializer
-    parser_classes = [MultiPartParser, FormParser, JSONParser]
+class IncidenciaViewSet(viewsets.ModelViewSet):
+    serializer_class = IncidenciaSerializer
 
     def get_permissions(self):
         if self.action in ['create', 'mis_alertas']:
@@ -121,117 +317,104 @@ class IncidenciaCiudadanaViewSet(viewsets.ModelViewSet):
         return [permissions.AllowAny()]
 
     def get_queryset(self):
-        procesar_expiracion_temporal()
-        return Incidencia.objects.select_related('clasificacion').filter(
-            estado_actual__in=['Reportado', 'Verificado', 'En Reparación']
-        ).order_by('-fecha_creacion')
+        ahora = timezone.now()
+        Incidencia.objects.filter(
+            estado_actual__in=['Reportado', 'Verificado'],
+            fecha_expiracion__isnull=False,
+            fecha_expiracion__lte=ahora
+        ).update(estado_actual='Expirado')
+
+        return Incidencia.objects.exclude(
+            estado_actual__in=['Solucionado', 'Expirado']
+        ).select_related('clasificacion').order_by('-fecha_creacion')
 
     def perform_create(self, serializer):
-        incidencia = serializer.save(usuario=self.request.user, estado_actual='Reportado')
+        inc = serializer.save(usuario=self.request.user)
         HistorialEstado.objects.create(
-            incidencia=incidencia,
+            incidencia=inc,
             estado='Reportado',
-            observacion='Reporte ciudadano geolocalizado enviado desde terreno.',
+            funcionario=self.request.user,
+            observacion='Reporte ciudadano ingresado desde aplicación móvil.'
         )
 
     @action(detail=False, methods=['get'])
     def mis_alertas(self, request):
-        procesar_expiracion_temporal()
-        qs = Incidencia.objects.select_related('clasificacion').filter(
-            usuario=request.user
-        ).order_by('-fecha_creacion')
-        serializer = self.get_serializer(qs, many=True)
-        return Response(serializer.data)
+        qs = Incidencia.objects.filter(usuario=request.user).select_related('clasificacion').order_by('-fecha_creacion')
+        return Response(IncidenciaSerializer(qs, many=True).data)
 
     @action(detail=True, methods=['post'])
     def validar_despeje(self, request, pk=None):
-        incidencia = self.get_object()
-        if incidencia.clasificacion.tipo != 'Temporal':
-            return Response(
-                {'detail': 'Solo los eventos temporales pueden despejarse por validación ciudadana.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        incidencia.estado_actual = 'Solucionado'
-        incidencia.save(update_fields=['estado_actual'])
+        inc = self.get_object()
+        inc.estado_actual = 'Solucionado'
+        inc.save(update_fields=['estado_actual'])
         HistorialEstado.objects.create(
-            incidencia=incidencia,
+            incidencia=inc,
             estado='Solucionado',
-            observacion='Vía despejada confirmada por validación ciudadana.',
             funcionario=request.user if request.user.is_authenticated else None,
+            observacion='Despeje de vía confirmado por validación ciudadana.'
         )
-        return Response({'status': 'despejado', 'id': incidencia.id})
+        return Response({'status': 'Despejado'})
 
     @action(detail=False, methods=['get'])
     def alertas_proximidad(self, request):
-        """
-        EVA1 / EVA2: Notificaciones proactivas en tiempo real por proximidad GPS.
-        """
-        procesar_expiracion_temporal()
         try:
             lat = float(request.query_params.get('lat'))
             lng = float(request.query_params.get('lng'))
+            radio_m = float(request.query_params.get('radio_m', 450))
         except (TypeError, ValueError):
             return Response({'alertas': []})
 
-        radio_m = float(request.query_params.get('radio_m', 450))
         modo = request.query_params.get('modo', '')
-
-        activas = Incidencia.objects.select_related('clasificacion').filter(
-            estado_actual__in=['Reportado', 'Verificado', 'En Reparación']
-        )
-
         cercanas = []
-        for inc in activas:
-            det = inc.clasificacion
-            if modo and not (det.nivel_riesgo == modo or det.tipo == 'Temporal' or det.riesgo_climatico):
+        for inc in self.get_queryset():
+            if modo and inc.clasificacion.nivel_riesgo != modo and inc.clasificacion.tipo != 'Temporal':
                 continue
-            dist = distancia_haversine_metros(lat, lng, inc.latitud, inc.longitud)
+            dist = round(distancia_metros(lat, lng, inc.latitud, inc.longitud))
             if dist <= radio_m:
-                data = IncidenciaPublicaSerializer(inc, context={'request': request}).data
-                data['distancia_metros'] = round(dist)
+                data = IncidenciaSerializer(inc).data
+                data['distancia_metros'] = dist
                 cercanas.append(data)
 
         cercanas.sort(key=lambda x: x['distancia_metros'])
-        return Response({'total': len(cercanas), 'alertas': cercanas})
+        return Response({'alertas': cercanas})
 
-
-# ==================== API MUNICIPAL (DOM Y DIRECCIÓN DE TRÁNSITO) ====================
 
 class IncidenciaMunicipalViewSet(viewsets.ReadOnlyModelViewSet):
-    """
-    HU-03: Gestión exclusiva para funcionarios municipales (is_staff=True).
-    """
     serializer_class = IncidenciaMunicipalSerializer
-    permission_classes = [permissions.IsAuthenticated, permissions.IsAdminUser]
+    permission_classes = [permissions.IsAdminUser]
 
     def get_queryset(self):
-        procesar_expiracion_temporal()
-        return Incidencia.objects.select_related('clasificacion', 'usuario').prefetch_related(
-            'historial', 'historial__funcionario'
-        ).order_by('-fecha_creacion')
+        return Incidencia.objects.all().select_related('clasificacion', 'usuario').prefetch_related('historial').order_by('-fecha_creacion')
 
-    @action(detail=True, methods=['post', 'patch'])
+    @action(detail=True, methods=['post'])
     def cambiar_estado(self, request, pk=None):
-        incidencia = self.get_object()
+        inc = self.get_object()
         nuevo_estado = request.data.get('estado')
-        observacion = request.data.get('observacion', '').strip()
+        observacion = request.data.get('observacion', '')
 
-        estados_validos = [c[0] for c in Incidencia.ESTADO_CHOICES]
-        if nuevo_estado not in estados_validos:
-            return Response(
-                {'detail': f'Estado inválido. Opciones: {estados_validos}'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        if nuevo_estado not in dict(Incidencia.ESTADO_CHOICES):
+            return Response({'error': 'Estado inválido'}, status=status.HTTP_400_BAD_REQUEST)
 
-        incidencia.estado_actual = nuevo_estado
-        incidencia.save(update_fields=['estado_actual'])
-
+        inc.estado_actual = nuevo_estado
+        inc.save(update_fields=['estado_actual'])
         HistorialEstado.objects.create(
-            incidencia=incidencia,
+            incidencia=inc,
             estado=nuevo_estado,
-            observacion=observacion or f'Estado actualizado a {nuevo_estado} por funcionario municipal.',
             funcionario=request.user,
+            observacion=observacion
         )
+        return Response(IncidenciaMunicipalSerializer(inc).data)
 
-        serializer = self.get_serializer(incidencia)
-        return Response(serializer.data)
+class ReporteClimaticoViewSet(viewsets.ModelViewSet):
+    serializer_class = ReporteClimaticoSerializer
+
+    def get_permissions(self):
+        if self.action == 'create':
+            return [permissions.IsAuthenticated()]
+        return [permissions.AllowAny()]
+
+    def get_queryset(self):
+        return ReporteClimatico.objects.filter(activo=True).select_related('usuario').order_by('-fecha_creacion')
+
+    def perform_create(self, serializer):
+        serializer.save(usuario=self.request.user)

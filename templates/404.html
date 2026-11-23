@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 — Ruta no encontrada | SEG-VIAL Curicó</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #090d16 0%, #0f172a 100%);
+      color: #0f172a; display: flex; align-items: center; justify-content: center;
+      padding: 20px; -webkit-font-smoothing: antialiased;
+    }
+    .card-404 {
+      width: 100%; max-width: 460px; background: #0f172a;
+      border-radius: 20px; padding: 34px 30px; text-align: center;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .brand-logo-svg {
+      width: 72px; height: 72px; margin-bottom: 20px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45));
+    }
+    .badge-brand {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(29, 78, 216, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.22);
+      padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .code-404 {
+      font-size: 72px; font-weight: 800; line-height: 1; letter-spacing: -0.04em;
+      color: #ffffff; margin: 0 0 8px;
+    }
+    .code-404 span { color: #38BDF8; }
+    .title-404 {
+      font-size: 20px; font-weight: 800; color: #ffffff; margin: 0 0 10px;
+    }
+    .desc-404 {
+      font-size: 13.5px; color: #94a3b8; line-height: 1.55; margin: 0 0 24px;
+    }
+    .actions-404 {
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .btn-main {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 13px 16px; border-radius: 11px;
+      background: #1D4ED8; color: #ffffff; text-decoration: none;
+      font-size: 14px; font-weight: 700; transition: 0.15s;
+    }
+    .btn-main:hover { background: #1e40af; }
+    .btn-sec {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 11px 16px; border-radius: 11px;
+      background: #1e293b; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.08);
+      text-decoration: none; font-size: 13px; font-weight: 600; transition: 0.15s;
+    }
+    .btn-sec:hover { background: #334155; }
+  </style>
+</head>
+<body>
+  <div class="card-404">
+    <svg class="brand-logo-svg" viewBox="0 0 100 100" fill="none">
+      <path d="M15 45 C 15 20, 50 15, 50 15" stroke="#38BDF8" stroke-width="6" stroke-linecap="round" />
+      <path d="M50 15 C 50 15, 85 20, 85 45" stroke="#F59E0B" stroke-width="6" stroke-linecap="round" />
+      <path d="M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z" fill="#0F172A" stroke="#1D4ED8" stroke-width="2.5"/>
+      <path d="M43 72 L48 48 H52 L57 72 Z" fill="#FFFFFF"/>
+      <path d="M50 51 V56" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M50 61 V67" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <br>
+    <div class="badge-brand">SEG-VIAL Curicó · Control de Rutas</div>
+    <h1 class="code-404">4<span>0</span>4</h1>
+    <h2 class="title-404">Vía o página no encontrada</h2>
+    <p class="desc-404">
+      La dirección a la que intentas acceder no existe, fue removida o el enlace ya no se encuentra disponible en la plataforma.
+    </p>
+    <div class="actions-404">
+      <a href="/" class="btn-main">Ir al Mapa Ciudadano</a>
+      <a href="/municipal/" class="btn-sec">Ir al Panel Municipal</a>
+    </div>
+  </div>
+</body>
+</html>

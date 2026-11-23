@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import Usuario, ClasificacionRiesgo, Incidencia, HistorialEstado
+from .models import Usuario, ClasificacionRiesgo, Incidencia, HistorialEstado, ReporteClimatico
 
 
 @admin.register(Usuario)

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verificación de Cuenta — SEG-VIAL Curicó</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0; font-family: 'Inter', sans-serif; background: #0f172a;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px;
+    }
+    .card {
+      background: #ffffff; max-width: 420px; width: 100%; border-radius: 18px;
+      padding: 28px; text-align: center; box-shadow: 0 20px 45px rgba(0,0,0,0.4);
+    }
+    .badge {
+      display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: {{ exito|yesno:"#ecfdf5,#fef2f2" }};
+      color: {{ exito|yesno:"#059669,#dc2626" }};
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0 0 10px; font-size: 20px; color: #0f172a; }
+    p { font-size: 14px; color: #475569; line-height: 1.5; margin-bottom: 22px; }
+    .btn {
+      display: inline-block; width: 100%; box-sizing: border-box; padding: 13px;
+      background: #1d4ed8; color: #ffffff; text-decoration: none; border-radius: 10px;
+      font-weight: 600; font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">{{ exito|yesno:"Cuenta verificada,Enlace inválido" }}</span>
+    <h1>SEG-VIAL Curicó</h1>
+    <p>{{ mensaje }}</p>
+    <a href="/reportar/" class="btn">Ir a iniciar sesión</a>
+  </div>
+</body>
+</html>
