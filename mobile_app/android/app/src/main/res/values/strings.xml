@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Seguridad Vial</string>
+    <string name="title_activity_main">Seguridad Vial</string>
+    <string name="package_name">cl.curico.seguridadvial</string>
+    <string name="custom_url_scheme">cl.curico.seguridadvial</string>
+</resources>

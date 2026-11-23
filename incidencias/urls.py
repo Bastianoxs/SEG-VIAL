@@ -8,6 +8,7 @@ from .views import (
     vista_verificar_cuenta,
     vista_restablecer_password,
     manifest_pwa,
+    api_clasificaciones,
     RegistroCiudadanoView,
     ReenviarVerificacionView,
     LoginCiudadanoView,
@@ -43,6 +44,7 @@ urlpatterns = [
     # JWT estándar (compatibilidad dashboard municipal)
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/clasificaciones/', api_clasificaciones, name='api_clasificaciones'),
 
     path('api/', include(router.urls)),
 ]

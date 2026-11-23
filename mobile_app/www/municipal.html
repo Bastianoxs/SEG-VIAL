@@ -1,0 +1,332 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230F172A'/%3E%3Cpath d='M15 45 C 15 20, 50 15, 50 15' stroke='%2338BDF8' stroke-width='8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M50 15 C 50 15, 85 20, 85 45' stroke='%23F59E0B' stroke-width='8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z' fill='%230F172A' stroke='%2338BDF8' stroke-width='4'/%3E%3Cpath d='M43 72 L48 48 H52 L57 72 Z' fill='%23FFFFFF'/%3E%3Cpath d='M50 51 V56' stroke='%230F172A' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M50 61 V67' stroke='%230F172A' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>Seguridad Vial</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/dashboard_municipal.css">
+<script>
+(function() {
+  const API_BASE_URL = "https://demand-discussion-nutten-packard.trycloudflare.com";
+  const jwt = localStorage.getItem("ciudadano_jwt");
+
+  if (jwt) {
+    ["access", "access_token", "token", "jwt", "municipal_jwt", "municipal_token"].forEach(k => {
+      if (!localStorage.getItem(k)) localStorage.setItem(k, jwt);
+    });
+  }
+
+  const _nativeFetch = window.fetch;
+  window.fetch = function(url, options = {}) {
+    const esApi = typeof url === "string" && (url.startsWith("/") || url.startsWith(API_BASE_URL));
+    if (typeof url === "string" && url.startsWith("/")) {
+      url = API_BASE_URL + url;
+    }
+    const tokenActivo = localStorage.getItem("ciudadano_jwt");
+    if (esApi && tokenActivo) {
+      if (options.headers instanceof Headers) {
+        if (!options.headers.has("Authorization")) {
+          options.headers.set("Authorization", "Bearer " + tokenActivo);
+        }
+      } else {
+        options.headers = Object.assign({}, options.headers || {});
+        if (!options.headers.Authorization && !options.headers.authorization) {
+          options.headers.Authorization = "Bearer " + tokenActivo;
+        }
+      }
+    }
+    return _nativeFetch(url, options);
+  };
+
+  const _nativeOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function(method, url) {
+    if (typeof url === "string" && url.startsWith("/")) {
+      url = API_BASE_URL + url;
+    }
+    return _nativeOpen.apply(this, arguments);
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const observer = new MutationObserver(() => {
+      document.querySelectorAll('img[src^="/media/"]').forEach(img => {
+        img.src = API_BASE_URL + img.getAttribute("src");
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    const btnVolver = document.createElement("button");
+    btnVolver.type = "button";
+    btnVolver.textContent = "← Vista Ciudadana";
+    Object.assign(btnVolver.style, {
+      position: "fixed",
+      bottom: "16px",
+      right: "16px",
+      zIndex: "9999",
+      background: "#0f172a",
+      color: "#f8fafc",
+      border: "1px solid rgba(255,255,255,0.25)",
+      borderRadius: "999px",
+      padding: "10px 16px",
+      fontSize: "12px",
+      fontWeight: "700",
+      boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
+      cursor: "pointer"
+    });
+    btnVolver.addEventListener("click", () => {
+      sessionStorage.setItem("ver_vista_ciudadana", "1");
+      window.location.href = "index.html";
+    });
+    document.body.appendChild(btnVolver);
+  });
+})();
+</script>
+</head>
+<body>
+
+  <!-- ==================== PANTALLA DE ACCESO MUNICIPAL ==================== -->
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-card">
+      <div class="login-brand">
+        <svg class="brand-logo-svg" viewBox="0 0 100 100" fill="none">
+          <path d="M15 45 C 15 20, 50 15, 50 15" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" />
+          <path d="M50 15 C 50 15, 85 20, 85 45" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" />
+          <path d="M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
+          <path d="M43 72 L48 48 H52 L57 72 Z" fill="#FFFFFF"/>
+          <path d="M50 51 V56" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+          <path d="M50 61 V67" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <div class="brand-title">Seguridad <span>Vial</span></div>
+          <div class="brand-sub">Gestión Vial y Respuesta Municipal · Curicó</div>
+        </div>
+      </div>
+
+      <p class="login-desc">Ingresa con tu cuenta de funcionario o administrador para gestionar alertas ciudadanas y zonas críticas.</p>
+
+      <form id="formMunicipalLogin">
+        <label class="field-lbl">Usuario municipal</label>
+        <input type="text" id="munUser" class="form-input" placeholder="Ej. admin" required autofocus>
+
+        <label class="field-lbl">Contraseña</label>
+        <input type="password" id="munPass" class="form-input" placeholder="••••••••" required>
+
+        <button type="submit" class="btn-primary" id="btnMunLogin">Ingresar al panel operativo</button>
+      </form>
+
+      <div class="login-error" id="loginErrorBox"></div>
+      <div class="login-footer">
+        <a href="/">← Volver al mapa ciudadano</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PANEL PRINCIPAL MUNICIPAL ==================== -->
+  <div class="app-shell" id="appShell" style="display:none;">
+
+    <!-- Barra Superior -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <svg class="brand-logo-svg sm" viewBox="0 0 100 100" fill="none">
+          <path d="M15 45 C 15 20, 50 15, 50 15" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" />
+          <path d="M50 15 C 50 15, 85 20, 85 45" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" />
+          <path d="M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
+          <path d="M43 72 L48 48 H52 L57 72 Z" fill="#FFFFFF"/>
+          <path d="M50 51 V56" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+          <path d="M50 61 V67" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div class="topbar-brand-text">
+          <h1 class="topbar-title">Seguridad <span>Vial</span></h1>
+          <span class="topbar-sub" id="lastSyncText">Sincronizando datos en vivo...</span>
+        </div>
+      </div>
+
+      <!-- KPIs Interactivos -->
+      <div class="kpi-strip">
+        <button class="kpi-card active" id="kpi-activos" onclick="filtrarPorKpi('activos')">
+          <span class="kpi-val" id="countActivos">0</span>
+          <span class="kpi-lbl">Activas</span>
+        </button>
+        <button class="kpi-card warn" id="kpi-Reportado" onclick="filtrarPorKpi('Reportado')">
+          <span class="kpi-val" id="countReportado">0</span>
+          <span class="kpi-lbl">Por verificar</span>
+        </button>
+        <button class="kpi-card info" id="kpi-Verificado" onclick="filtrarPorKpi('Verificado')">
+          <span class="kpi-val" id="countVerificado">0</span>
+          <span class="kpi-lbl">Verificadas</span>
+        </button>
+        <button class="kpi-card ok" id="kpi-Solucionado" onclick="filtrarPorKpi('Solucionado')">
+          <span class="kpi-val" id="countSolucionado">0</span>
+          <span class="kpi-lbl">Solucionadas</span>
+        </button>
+        <button class="kpi-card flood" id="kpi-inundaciones" onclick="enfocarZonasInundables()">
+          <span class="kpi-val" id="countInundaciones">0</span>
+          <span class="kpi-lbl">Zonas lluvia</span>
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <span class="staff-badge" id="staffNameBadge" title="Funcionario activo">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <span id="staffNameText">@admin</span>
+        </span>
+        <button class="btn-ghost" onclick="cargarTodo(true)" title="Actualizar ahora">
+          <svg class="icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+          <span>Actualizar</span>
+        </button>
+        <button class="btn-logout" onclick="cerrarSesionMunicipal()">Salir</button>
+      </div>
+    </header>
+
+    <!-- Selector móvil Mapa / Bandeja -->
+    <div class="mobile-switcher">
+      <button class="mob-tab active" id="mobTabSplit" onclick="cambiarVistaMovil('lista')">Bandeja de reportes</button>
+      <button class="mob-tab" id="mobTabMap" onclick="cambiarVistaMovil('mapa')">Mapa operativo</button>
+    </div>
+
+    <!-- Área de Trabajo Dividida -->
+    <main class="workspace">
+
+      <!-- Columna Izquierda: Bandeja de Incidencias -->
+      <aside class="sidebar-panel" id="sidebarPanel">
+        <div class="filters-box">
+          <div class="search-wrap">
+            <svg class="icon search-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="searchInput" class="search-input" placeholder="Buscar por #ID, evento o usuario..." oninput="aplicarFiltros()">
+          </div>
+
+          <div class="filter-row">
+            <select id="filterEstado" class="filter-select" onchange="aplicarFiltros()">
+              <option value="activos">Estado: Activas (pendientes)</option>
+              <option value="Reportado">Solo: Por verificar (Reportado)</option>
+              <option value="Verificado">Solo: Verificadas</option>
+              <option value="En Reparación">Solo: En reparación</option>
+              <option value="Solucionado">Solo: Solucionadas</option>
+              <option value="todos">Todos los estados</option>
+            </select>
+
+            <select id="filterRiesgo" class="filter-select" onchange="aplicarFiltros()">
+              <option value="">Riesgo: Todos</option>
+              <option value="Motorizado">Vehículo (Motorizado)</option>
+              <option value="Ciclista">Ciclista</option>
+              <option value="Peatonal">Peatón</option>
+              <option value="Climatico">Riesgo Climático</option>
+            </select>
+          </div>
+
+          <div class="list-meta-bar">
+            <span id="filteredCountText">Mostrando 0 reportes</span>
+            <button class="btn-reset-filters" onclick="resetearFiltros()">Limpiar filtros</button>
+          </div>
+        </div>
+
+        <div class="incident-list" id="incidentList">
+          <div class="empty-state">Cargando incidencias...</div>
+        </div>
+      </aside>
+
+      <!-- Columna Derecha: Mapa Google Maps + Cajón de Gestión -->
+      <section class="map-stage" id="mapStage">
+        <div id="municipalMap"></div>
+
+        <!-- Controles flotantes del mapa -->
+        <div class="map-toolbar">
+          <button class="map-tool-btn" id="btnMapStyle" onclick="alternarCapaMapa()" title="Alternar vista Calles / Satélite">
+            <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+            <span id="mapStyleLabel">Satélite</span>
+          </button>
+
+          <button class="map-tool-btn active" id="btnToggleFlood" onclick="toggleCapaInundaciones()" title="Mostrar u ocultar zonas inundables reportadas">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"></path><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"></path></svg>
+            <span>Zonas lluvia</span>
+          </button>
+
+          <button class="map-tool-btn" onclick="centrarCurico()" title="Centrar vista general de Curicó">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="22" y1="12" x2="18" y2="12"></line><line x1="6" y1="12" x2="2" y2="12"></line><line x1="12" y1="6" x2="12" y2="2"></line><line x1="12" y1="22" x2="12" y2="18"></line></svg>
+            <span>Centrar</span>
+          </button>
+        </div>
+
+        <!-- Leyenda compacta -->
+        <div class="map-legend">
+          <div class="legend-item"><span class="dot red"></span> Vehículo</div>
+          <div class="legend-item"><span class="dot orange"></span> Ciclista</div>
+          <div class="legend-item"><span class="dot amber"></span> Peatón</div>
+          <div class="legend-item"><span class="dot blue"></span> Climático / Inundación</div>
+        </div>
+
+        <!-- Cajón Flotante de Inspección y Resolución -->
+        <div class="detail-drawer" id="detailDrawer">
+          <div class="drawer-header">
+            <div>
+              <span class="drawer-id" id="detIdBadge">#0</span>
+              <span class="status-pill" id="detEstadoBadge">Reportado</span>
+            </div>
+            <button class="btn-close-drawer" onclick="cerrarDetalle()">✕</button>
+          </div>
+
+          <div class="drawer-body">
+            <a id="detPhotoLink" href="#" target="_blank" title="Clic para abrir foto en tamaño completo">
+              <img id="detPhoto" src="" alt="Evidencia fotográfica" class="drawer-photo">
+            </a>
+
+            <h2 class="drawer-title" id="detTitulo">Evento vial</h2>
+            <div class="drawer-meta-grid">
+              <div class="meta-cell">
+                <span class="meta-lbl">Tipo / Riesgo</span>
+                <strong id="detRiesgo">--</strong>
+              </div>
+              <div class="meta-cell">
+                <span class="meta-lbl">Reportado por</span>
+                <strong id="detCiudadano">--</strong>
+              </div>
+              <div class="meta-cell">
+                <span class="meta-lbl">Fecha ingreso</span>
+                <strong id="detFecha">--</strong>
+              </div>
+              <div class="meta-cell">
+                <span class="meta-lbl">Coordenadas</span>
+                <a id="detGmapsUrl" href="#" target="_blank" class="gmaps-ext-link">Ver Street View ↗</a>
+              </div>
+            </div>
+
+            <!-- Panel de Acción Rápida Municipal -->
+            <div class="action-panel">
+              <div class="action-panel-title">Actualizar estado operativo</div>
+              <textarea id="obsInput" class="obs-textarea" rows="2" placeholder="Observación interna o instrucción de cuadrilla (opcional)..."></textarea>
+
+              <div class="action-buttons-grid">
+                <button type="button" class="btn-act verify" onclick="ejecutarCambioEstado('Verificado')">
+                  ✓ Verificar alerta
+                </button>
+                <button type="button" class="btn-act progress" onclick="ejecutarCambioEstado('En Reparación')">
+                  ⚙ En reparación
+                </button>
+                <button type="button" class="btn-act solve" onclick="ejecutarCambioEstado('Solucionado')">
+                  ✔ Marcar solucionado
+                </button>
+              </div>
+              <div class="action-feedback" id="actionFeedback"></div>
+            </div>
+
+            <!-- Trazabilidad / Historial de Auditoría -->
+            <div class="audit-section">
+              <div class="action-panel-title">Historial de gestión</div>
+              <div class="audit-timeline" id="detHistorial"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/dashboard_municipal.js"></script>
+</body>
+</html>

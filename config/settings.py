@@ -7,7 +7,27 @@ PROJECT_PKG = __package__ or 'proyecto_vial'
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-curico-vial-dev-key-2026')
 DEBUG = os.environ.get('DJANGO_DEBUG', 'True') == 'True'
-ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',')
+ALLOWED_HOSTS = ["*"]
+USE_X_FORWARDED_HOST = True
+CORS_ALLOW_ALL_ORIGINS = True
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost",
+    "https://localhost",
+    "capacitor://localhost",
+    "http://127.0.0.1:8000",
+    "http://192.168.2.100:8000",
+]
+CORS_ALLOW_CREDENTIALS = False
+
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost",
+    "https://localhost",
+    "capacitor://localhost",
+    "http://192.168.2.100:8000",
+    "https://*.trycloudflare.com",
+    "https://*.ngrok-free.app",
+]
 
 INSTALLED_APPS = [
     'django.contrib.admin',

@@ -418,3 +418,16 @@ class ReporteClimaticoViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(usuario=self.request.user)
+
+from django.apps import apps
+from django.http import JsonResponse
+from django.middleware.csrf import get_token
+
+
+def api_clasificaciones(request):
+    Clasificacion = apps.get_model("incidencias", "Clasificacion")
+    items = list(Clasificacion.objects.values("id", "tipo", "nombre_evento", "nivel_riesgo"))
+    return JsonResponse({
+        "csrfToken": get_token(request),
+        "clasificaciones": items,
+    })
