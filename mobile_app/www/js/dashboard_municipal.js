@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://demand-discussion-nutten-packard.trycloudflare.com";
+const API_BASE_URL = "https://beans-sacrifice-renewal-incurred.trycloudflare.com";
 
 // Puente de red hacia el túnel de Cloudflare para API y archivos multimedia
 (function initTunnelBridgeMunicipal() {
@@ -193,6 +193,7 @@ async function cargarTodo(forzarRecargaIncidencias = true) {
     if (incidenciaSeleccionadaId) {
       const actual = incidenciasAll.find(i => i.id === incidenciaSeleccionadaId);
       if (actual) renderizarDetalle(actual);
+      else cerrarDetalle();
     }
 
     const ahora = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -202,16 +203,23 @@ async function cargarTodo(forzarRecargaIncidencias = true) {
   }
 }
 
+function esSospechosoFalso(inc) {
+  return Boolean(inc.sospechoso_falso || (inc.dislikes_count || 0) >= 3);
+}
+
 function actualizarKPIs() {
   const activas = incidenciasAll.filter(i => !['Solucionado', 'Expirado'].includes(i.estado_actual)).length;
   const reportadas = incidenciasAll.filter(i => i.estado_actual === 'Reportado').length;
   const verificadas = incidenciasAll.filter(i => ['Verificado', 'En Reparación', 'En Proceso'].includes(i.estado_actual)).length;
   const solucionadas = incidenciasAll.filter(i => i.estado_actual === 'Solucionado').length;
+  const sospechosos = incidenciasAll.filter(i => !['Solucionado', 'Expirado'].includes(i.estado_actual) && esSospechosoFalso(i)).length;
 
   document.getElementById('countActivos').textContent = activas;
   document.getElementById('countReportado').textContent = reportadas;
   document.getElementById('countVerificado').textContent = verificadas;
   document.getElementById('countSolucionado').textContent = solucionadas;
+  const elSusp = document.getElementById('countSospechosos');
+  if (elSusp) elSusp.textContent = sospechosos;
   document.getElementById('countInundaciones').textContent = zonasInundablesAll.length;
 }
 
@@ -246,6 +254,12 @@ function getClasif(inc) {
 }
 
 function getCiudadanoNombre(inc) {
+  if (inc.denunciante_auditoria && inc.denunciante_auditoria.username) {
+    const sanc = inc.denunciante_auditoria.sanciones_previas || 0;
+    return sanc > 0
+      ? `@${inc.denunciante_auditoria.username} (${sanc} sanc.)`
+      : `@${inc.denunciante_auditoria.username}`;
+  }
   if (inc.usuario_nombre) return `@${inc.usuario_nombre}`;
   if (inc.usuario_detalle && inc.usuario_detalle.username) return `@${inc.usuario_detalle.username}`;
   if (typeof inc.usuario === 'string') return `@${inc.usuario}`;
@@ -278,6 +292,9 @@ function aplicarFiltros() {
 
     if (est === 'activos') {
       if (['Solucionado', 'Expirado'].includes(inc.estado_actual)) return false;
+    } else if (est === 'sospechosos') {
+      if (['Solucionado', 'Expirado'].includes(inc.estado_actual)) return false;
+      if (!esSospechosoFalso(inc)) return false;
     } else if (est !== 'todos') {
       if (inc.estado_actual !== est) return false;
     }
@@ -295,6 +312,10 @@ function aplicarFiltros() {
 
     return true;
   });
+
+  if (est === 'sospechosos') {
+    filtradas.sort((a, b) => (b.dislikes_count || 0) - (a.dislikes_count || 0));
+  }
 
   document.getElementById('filteredCountText').textContent =
     `Mostrando ${filtradas.length} reporte${filtradas.length === 1 ? '' : 's'}`;
@@ -314,19 +335,24 @@ function renderizarLista(lista) {
     const det = getClasif(inc);
     const selClass = inc.id === incidenciaSeleccionadaId ? 'selected' : '';
     const stClass = 'st-' + inc.estado_actual.replace(/\s+/g, '-');
+    const likes = inc.likes_count || 0;
+    const dislikes = inc.dislikes_count || 0;
+    const sospechosoTag = esSospechosoFalso(inc)
+      ? `<span class="badge-sospechoso">⚠️ ${dislikes} dislikes</span>`
+      : '';
 
     return `
       <div class="inc-card ${selClass}" onclick="seleccionarIncidencia(${inc.id})">
         <img src="${inc.fotografia}" alt="Evidencia" class="inc-thumb">
         <div class="inc-card-body">
           <div class="inc-card-top">
-            <span class="inc-id">#${inc.id} · ${det.tipo}</span>
+            <span class="inc-id">#${inc.id} · ${det.tipo}${sospechosoTag}</span>
             <span class="status-pill ${stClass}">${inc.estado_actual}</span>
           </div>
           <div class="inc-title">${det.nombre_evento}</div>
           <div class="inc-sub">Riesgo ${det.nivel_riesgo} · ${getCiudadanoNombre(inc)}</div>
           <div class="inc-foot">
-            <span>${formatFecha(inc.fecha_creacion)}</span>
+            <span>${formatFecha(inc.fecha_creacion)} · 👍 ${likes} 👎 ${dislikes}</span>
             <strong style="color:var(--brand-blue);">Gestionar →</strong>
           </div>
         </div>
@@ -342,19 +368,19 @@ function renderizarMapaIncidencias(lista) {
 
   lista.forEach(inc => {
     const det = getClasif(inc);
-    let color = '#d97706';
+    let color = '#F59E0B';
     let pinSvg = SVG_PINS.walk;
 
     if (inc.estado_actual === 'Solucionado') {
-      color = '#059669';
+      color = '#10B981';
     } else if (det.riesgo_climatico || det.tipo === 'Temporal') {
-      color = '#0284c7';
+      color = '#7AA4B5';
       pinSvg = SVG_PINS.flood;
     } else if (det.nivel_riesgo === 'Motorizado') {
-      color = '#dc2626';
+      color = '#DC2626';
       pinSvg = SVG_PINS.car;
     } else if (det.nivel_riesgo === 'Ciclista') {
-      color = '#ea580c';
+      color = '#EA580C';
       pinSvg = SVG_PINS.bike;
     }
 
@@ -385,9 +411,9 @@ function renderizarZonasInundables() {
   if (!mostrarInundaciones) return;
 
   const estilos = {
-    1: { color: '#0284c7', fill: '#38bdf8', label: 'Tipo 1 — Cubre los pies' },
-    2: { color: '#1d4ed8', fill: '#2563eb', label: 'Tipo 2 — Bajo las rodillas' },
-    3: { color: '#6b21a8', fill: '#9333ea', label: 'Tipo 3 — Sobre las rodillas' }
+    1: { color: '#7AA4B5', fill: '#7AA4B5', label: 'Tipo 1 — Cubre los pies' },
+    2: { color: '#0284C7', fill: '#38BDF8', label: 'Tipo 2 — Bajo las rodillas' },
+    3: { color: '#7E22CE', fill: '#9333EA', label: 'Tipo 3 — Sobre las rodillas' }
   };
 
   zonasInundablesAll.forEach(rep => {
@@ -401,12 +427,12 @@ function renderizarZonasInundables() {
     }).addTo(layerInundaciones);
 
     const popup = `
-      <div style="width:200px; font-family:Inter,sans-serif;">
-        <img src="${rep.fotografia}" style="width:100%; height:90px; object-fit:cover; border-radius:6px; margin-bottom:6px;">
-        <div style="font-weight:700; font-size:12.5px; color:${est.color};">${est.label}</div>
-        <div style="font-size:11.5px; margin-top:2px;">Radio afectado: <strong>${rep.radio_metros} m</strong></div>
+      <div style="width:200px; font-family:'Plus Jakarta Sans',sans-serif;">
+        <img src="${rep.fotografia}" style="width:100%; height:90px; object-fit:cover; border-radius:2px; margin-bottom:6px;">
+        <div style="font-weight:700; font-size:12.5px; color:#080809;">${est.label}</div>
+        <div style="font-size:11.5px; color:#334155; margin-top:2px;">Radio afectado: <strong>${rep.radio_metros} m</strong></div>
         <div style="font-size:11px; color:#64748b; margin-top:3px;">@${rep.usuario_nombre} · ${formatFecha(rep.fecha_creacion)}</div>
-        <button onclick="desactivarZonaInundable(${rep.id})" style="margin-top:8px; width:100%; padding:6px; border:none; border-radius:6px; background:#059669; color:#fff; font-weight:600; font-size:11px; cursor:pointer;">
+        <button onclick="desactivarZonaInundable(${rep.id})" style="margin-top:8px; width:100%; padding:6px; border:none; border-radius:2px; background:#10B981; color:#080809; font-weight:700; font-size:11px; cursor:pointer;">
           Marcar agua drenada / despejada
         </button>
       </div>
@@ -424,21 +450,17 @@ function renderizarZonasInundables() {
 }
 
 async function desactivarZonaInundable(id) {
-  const res = await fetch(`/api/reportes-climaticos/${id}/`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${munToken}`
-    },
-    body: JSON.stringify({ activo: false })
+  if (!confirm('¿Confirmar que esta zona ya se encuentra drenada y despejada?')) return;
+  const res = await fetch(`/api/reportes-climaticos/${id}/desactivar/`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${munToken}` }
   });
   if (res.ok) {
-    map.closePopup();
     await cargarTodo(false);
   }
 }
 
-// ==================== INSPECCIÓN Y GESTIÓN DE ESTADOS ====================
+// ==================== DETALLE, RESOLUCIÓN Y SANCIÓN DE REPORTES FALSOS ====================
 function seleccionarIncidencia(id) {
   incidenciaSeleccionadaId = id;
   const inc = incidenciasAll.find(i => i.id === id);
@@ -455,19 +477,35 @@ function seleccionarIncidencia(id) {
 
 function renderizarDetalle(inc) {
   const det = getClasif(inc);
-  document.getElementById('detIdBadge').textContent = `Reporte #${inc.id}`;
+  document.getElementById('detIdBadge').textContent = `#${inc.id}`;
 
-  const badge = document.getElementById('detEstadoBadge');
-  badge.textContent = inc.estado_actual;
-  badge.className = 'status-pill st-' + inc.estado_actual.replace(/\s+/g, '-');
+  const stBadge = document.getElementById('detEstadoBadge');
+  stBadge.textContent = inc.estado_actual;
+  stBadge.className = 'status-pill st-' + inc.estado_actual.replace(/\s+/g, '-');
 
   document.getElementById('detPhoto').src = inc.fotografia;
   document.getElementById('detPhotoLink').href = inc.fotografia;
   document.getElementById('detTitulo').textContent = det.nombre_evento;
+
+  const likes = inc.likes_count || 0;
+  const dislikes = inc.dislikes_count || 0;
+  document.getElementById('detLikesCount').textContent = likes;
+  document.getElementById('detDislikesCount').textContent = dislikes;
+  const votesBox = document.getElementById('detVotesBox');
+  const suspectTag = document.getElementById('detSuspectTag');
+  if (esSospechosoFalso(inc)) {
+    votesBox.classList.add('high-dislikes');
+    suspectTag.innerHTML = '<span class="badge-sospechoso">⚠️ Posible falso</span>';
+  } else {
+    votesBox.classList.remove('high-dislikes');
+    suspectTag.innerHTML = '';
+  }
+
   document.getElementById('detRiesgo').textContent = `${det.tipo} · ${det.nivel_riesgo}`;
   document.getElementById('detCiudadano').textContent = getCiudadanoNombre(inc);
   document.getElementById('detFecha').textContent = formatFecha(inc.fecha_creacion);
-  document.getElementById('detGmapsUrl').href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${inc.latitud},${inc.longitud}`;
+  document.getElementById('detGmapsUrl').href =
+    `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${inc.latitud},${inc.longitud}`;
 
   document.getElementById('obsInput').value = '';
   document.getElementById('actionFeedback').textContent = '';
@@ -481,10 +519,10 @@ function renderizarDetalle(inc) {
       <div class="audit-item">
         <div class="audit-head">
           <span>${h.estado}</span>
-          <span class="audit-time">${formatFecha(h.fecha_cambio || h.fecha || h.fecha_creacion)}</span>
+          <span class="audit-time">${formatFecha(h.fecha_cambio)}</span>
         </div>
         ${h.observacion ? `<div class="audit-obs">${h.observacion}</div>` : ''}
-        <div class="audit-by">Por: ${h.funcionario_nombre || (h.funcionario ? '@' + h.funcionario : 'Sistema')}</div>
+        <div class="audit-by">Por: ${extraerNombreUsuarioLimpio(h.modificado_por_nombre) || 'Sistema'}</div>
       </div>
     `).join('');
   }
@@ -500,60 +538,88 @@ function cerrarDetalle() {
 
 async function ejecutarCambioEstado(nuevoEstado) {
   if (!incidenciaSeleccionadaId) return;
-  const obs = document.getElementById('obsInput').value.trim();
+  const observacion = document.getElementById('obsInput').value.trim();
   const fb = document.getElementById('actionFeedback');
 
   fb.style.color = 'var(--brand-blue)';
-  fb.textContent = 'Guardando cambio...';
+  fb.textContent = 'Guardando actualización...';
 
-  let res = await fetch(`/api/municipal/incidencias/${incidenciaSeleccionadaId}/cambiar_estado/`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${munToken}`
-    },
-    body: JSON.stringify({ estado: nuevoEstado, observacion: obs })
-  });
-
-  if (res.status === 400 && nuevoEstado === 'En Reparación') {
-    res = await fetch(`/api/municipal/incidencias/${incidenciaSeleccionadaId}/cambiar_estado/`, {
+  try {
+    const res = await fetch(`/api/municipal/incidencias/${incidenciaSeleccionadaId}/cambiar_estado/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${munToken}`
       },
-      body: JSON.stringify({ estado: 'En Proceso', observacion: obs })
+      body: JSON.stringify({ estado: nuevoEstado, observacion })
     });
-  }
 
-  if (res.ok) {
-    const actualizada = await res.json();
-    const idx = incidenciasAll.findIndex(i => i.id === actualizada.id);
-    if (idx !== -1) incidenciasAll[idx] = actualizada;
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || 'Error al actualizar estado.');
+    }
 
-    actualizarKPIs();
-    aplicarFiltros();
-    renderizarDetalle(actualizada);
-
-    fb.style.color = 'var(--safe-emerald)';
-    fb.textContent = `Estado actualizado a "${actualizada.estado_actual}".`;
-  } else {
-    fb.style.color = 'var(--danger-red)';
-    fb.textContent = 'No se pudo actualizar el estado.';
+    fb.style.color = '#34D399';
+    fb.textContent = `✓ Estado cambiado a "${nuevoEstado}".`;
+    await cargarTodo(true);
+  } catch (err) {
+    fb.style.color = '#FCA5A5';
+    fb.textContent = err.message;
   }
 }
 
-// ==================== NAVEGACIÓN MÓVIL / TABLET ====================
-function cambiarVistaMovil(modo) {
-  const ws = document.querySelector('.workspace');
-  document.getElementById('mobTabSplit').classList.toggle('active', modo === 'lista');
-  document.getElementById('mobTabMap').classList.toggle('active', modo === 'mapa');
+async function sancionarReporteFalso() {
+  if (!incidenciaSeleccionadaId) return;
+  const inc = incidenciasAll.find(i => i.id === incidenciaSeleccionadaId);
+  const motivo = document.getElementById('obsInput').value.trim();
+  const autor = getCiudadanoNombre(inc || {});
 
-  if (modo === 'mapa') {
-    ws.classList.add('show-map');
-    if (map) setTimeout(() => map.invalidateSize(), 100);
-  } else {
-    ws.classList.remove('show-map');
+  const confirmar = confirm(
+    `¿Confirmas que el reporte #${incidenciaSeleccionadaId} (${autor}) es FALSO?\n\n` +
+    `Esta acción:\n` +
+    `1. Eliminará permanentemente el reporte del sistema y del mapa.\n` +
+    `2. Aplicará una sanción progresiva al usuario:\n` +
+    `   • 1ª sanción: suspensión de 30 minutos para reportar.\n` +
+    `   • 2ª sanción: suspensión de 24 horas para reportar.\n` +
+    `   • 3ª sanción: bloqueo permanente para crear reportes.`
+  );
+  if (!confirmar) return;
+
+  const fb = document.getElementById('actionFeedback');
+  fb.style.color = '#FCA5A5';
+  fb.textContent = 'Eliminando reporte falso y aplicando sanción...';
+
+  try {
+    const res = await fetch(`/api/municipal/incidencias/${incidenciaSeleccionadaId}/sancionar_reporte_falso/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${munToken}`
+      },
+      body: JSON.stringify({ motivo })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || 'No se pudo aplicar la sanción.');
+    }
+
+    alert(`✓ ${data.detail}`);
+    cerrarDetalle();
+    await cargarTodo(true);
+  } catch (err) {
+    fb.style.color = '#FCA5A5';
+    fb.textContent = err.message;
+  }
+}
+
+// ==================== RESPONSIVE MÓVIL ====================
+function cambiarVistaMovil(vista) {
+  const ws = document.querySelector('.workspace');
+  document.getElementById('mobTabSplit').classList.toggle('active', vista === 'lista');
+  document.getElementById('mobTabMap').classList.toggle('active', vista === 'mapa');
+  ws.classList.toggle('show-map', vista === 'mapa');
+  if (vista === 'mapa' && map) {
+    setTimeout(() => map.invalidateSize(), 120);
   }
 }
 
@@ -567,12 +633,10 @@ function cambiarVistaMovil(modo) {
       if (res.ok) {
         incidenciasAll = await res.json();
         entrarAlPanel();
-      } else {
-        cerrarSesionMunicipal();
+        setInterval(() => cargarTodo(true), 20000);
+        return;
       }
-    } catch (_) {
-      document.getElementById('loginOverlay').style.display = 'flex';
-    }
+    } catch (e) {}
   }
-  setInterval(() => cargarTodo(true), 20000);
+  document.getElementById('loginOverlay').style.display = 'flex';
 })();

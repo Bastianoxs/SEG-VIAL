@@ -1,4 +1,5 @@
 import math
+from django.apps import apps
 from django.conf import settings
 from django.core.mail import send_mail
 from django.contrib.auth.tokens import default_token_generator
@@ -6,15 +7,26 @@ from django.db import transaction
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes, force_str
 from django.utils import timezone
-from django.shortcuts import render
+from django.shortcuts import render, get_object_or_404
 from django.http import JsonResponse
+from django.middleware.csrf import get_token
 from rest_framework import viewsets, status, permissions
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import Usuario, ClasificacionRiesgo, Incidencia, HistorialEstado, ReporteClimatico
+from .models import (
+    Usuario,
+    ClasificacionRiesgo,
+    Incidencia,
+    HistorialEstado,
+    ReporteClimatico,
+    VotoIncidencia,
+    PerfilSancionUsuario,
+)
 from .serializers import (
     RegistroCiudadanoSerializer,
     LoginCiudadanoSerializer,
@@ -25,8 +37,10 @@ from .serializers import (
     ReporteClimaticoSerializer,
 )
 
+
 def vista_error_404(request, exception=None):
     return render(request, '404.html', status=404)
+
 
 def enviar_correo_verificacion(request, user):
     uid = urlsafe_base64_encode(force_bytes(user.pk))
@@ -234,7 +248,7 @@ class LoginCiudadanoView(APIView):
         return Response({
             "access": str(refresh.access_token),
             "refresh": str(refresh),
-            "usuario": PerfilUsuarioSerializer(user).data
+            "usuario": PerfilUsuarioSerializer(user, context={'request': request}).data
         })
 
 
@@ -288,10 +302,10 @@ class PerfilUsuarioView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        return Response(PerfilUsuarioSerializer(request.user).data)
+        return Response(PerfilUsuarioSerializer(request.user, context={'request': request}).data)
 
     def patch(self, request):
-        serializer = PerfilUsuarioSerializer(request.user, data=request.data, partial=True)
+        serializer = PerfilUsuarioSerializer(request.user, data=request.data, partial=True, context={'request': request})
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data)
@@ -308,12 +322,22 @@ def distancia_metros(lat1, lon1, lat2, lon2):
     return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
+def verificar_permiso_publicar(usuario):
+    perfil = getattr(usuario, 'estado_sancion', None)
+    if perfil:
+        puede, mensaje = perfil.puede_reportar()
+        if not puede:
+            raise PermissionDenied(detail=mensaje)
+
+
 class IncidenciaViewSet(viewsets.ModelViewSet):
     serializer_class = IncidenciaSerializer
 
     def get_permissions(self):
-        if self.action in ['create', 'mis_alertas']:
+        if self.action in ['create', 'mis_alertas', 'validar_despeje']:
             return [permissions.IsAuthenticated()]
+        if self.action in ['update', 'partial_update', 'destroy']:
+            return [permissions.IsAdminUser()]
         return [permissions.AllowAny()]
 
     def get_queryset(self):
@@ -326,9 +350,10 @@ class IncidenciaViewSet(viewsets.ModelViewSet):
 
         return Incidencia.objects.exclude(
             estado_actual__in=['Solucionado', 'Expirado']
-        ).select_related('clasificacion').order_by('-fecha_creacion')
+        ).select_related('clasificacion').prefetch_related('votos').order_by('-fecha_creacion')
 
     def perform_create(self, serializer):
+        verificar_permiso_publicar(self.request.user)
         inc = serializer.save(usuario=self.request.user)
         HistorialEstado.objects.create(
             incidencia=inc,
@@ -339,8 +364,13 @@ class IncidenciaViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'])
     def mis_alertas(self, request):
-        qs = Incidencia.objects.filter(usuario=request.user).select_related('clasificacion').order_by('-fecha_creacion')
-        return Response(IncidenciaSerializer(qs, many=True).data)
+        qs = (
+            Incidencia.objects.filter(usuario=request.user)
+            .select_related('clasificacion')
+            .prefetch_related('votos')
+            .order_by('-fecha_creacion')
+        )
+        return Response(IncidenciaSerializer(qs, many=True, context={'request': request}).data)
 
     @action(detail=True, methods=['post'])
     def validar_despeje(self, request, pk=None):
@@ -350,8 +380,8 @@ class IncidenciaViewSet(viewsets.ModelViewSet):
         HistorialEstado.objects.create(
             incidencia=inc,
             estado='Solucionado',
-            funcionario=request.user if request.user.is_authenticated else None,
-            observacion='Despeje de vía confirmado por validación ciudadana.'
+            funcionario=request.user,
+            observacion=f'Despeje de vía confirmado por validación ciudadana (@{request.user.username}).'
         )
         return Response({'status': 'Despejado'})
 
@@ -371,7 +401,7 @@ class IncidenciaViewSet(viewsets.ModelViewSet):
                 continue
             dist = round(distancia_metros(lat, lng, inc.latitud, inc.longitud))
             if dist <= radio_m:
-                data = IncidenciaSerializer(inc).data
+                data = IncidenciaSerializer(inc, context={'request': request}).data
                 data['distancia_metros'] = dist
                 cercanas.append(data)
 
@@ -384,7 +414,12 @@ class IncidenciaMunicipalViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.IsAdminUser]
 
     def get_queryset(self):
-        return Incidencia.objects.all().select_related('clasificacion', 'usuario').prefetch_related('historial').order_by('-fecha_creacion')
+        return (
+            Incidencia.objects.all()
+            .select_related('clasificacion', 'usuario')
+            .prefetch_related('historial', 'votos')
+            .order_by('-fecha_creacion')
+        )
 
     @action(detail=True, methods=['post'])
     def cambiar_estado(self, request, pk=None):
@@ -403,7 +438,8 @@ class IncidenciaMunicipalViewSet(viewsets.ReadOnlyModelViewSet):
             funcionario=request.user,
             observacion=observacion
         )
-        return Response(IncidenciaMunicipalSerializer(inc).data)
+        return Response(IncidenciaMunicipalSerializer(inc, context={'request': request}).data)
+
 
 class ReporteClimaticoViewSet(viewsets.ModelViewSet):
     serializer_class = ReporteClimaticoSerializer
@@ -411,23 +447,108 @@ class ReporteClimaticoViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action == 'create':
             return [permissions.IsAuthenticated()]
+        if self.action in ['update', 'partial_update', 'destroy', 'desactivar']:
+            return [permissions.IsAdminUser()]
         return [permissions.AllowAny()]
 
     def get_queryset(self):
         return ReporteClimatico.objects.filter(activo=True).select_related('usuario').order_by('-fecha_creacion')
 
     def perform_create(self, serializer):
+        verificar_permiso_publicar(self.request.user)
         serializer.save(usuario=self.request.user)
 
-from django.apps import apps
-from django.http import JsonResponse
-from django.middleware.csrf import get_token
+    @action(detail=True, methods=['post', 'patch'])
+    def desactivar(self, request, pk=None):
+        reporte = self.get_object()
+        reporte.activo = False
+        reporte.save(update_fields=['activo'])
+        return Response({'status': 'Desactivado', 'id': reporte.id})
 
 
 def api_clasificaciones(request):
-    Clasificacion = apps.get_model("incidencias", "Clasificacion")
-    items = list(Clasificacion.objects.values("id", "tipo", "nombre_evento", "nivel_riesgo"))
-    return JsonResponse({
-        "csrfToken": get_token(request),
-        "clasificaciones": items,
+    Clasificacion = None
+    for model in apps.get_app_config("incidencias").get_models():
+        field_names = {f.name for f in model._meta.get_fields()}
+        if "nombre_evento" in field_names:
+            Clasificacion = model
+            break
+
+    if Clasificacion is None:
+        return JsonResponse(
+            {"error": "Modelo de clasificaciones no encontrado"},
+            status=500,
+        )
+
+    items = list(
+        Clasificacion.objects.all().values(
+            "id", "tipo", "nombre_evento", "nivel_riesgo"
+        )
+    )
+    return JsonResponse(
+        {
+            "csrfToken": get_token(request),
+            "clasificaciones": items,
+        }
+    )
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def votar_incidencia(request, pk):
+    incidencia = get_object_or_404(Incidencia, pk=pk)
+    tipo = request.data.get('tipo')
+    if tipo not in ('like', 'dislike'):
+        return Response({'detail': 'Tipo de voto inválido.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    voto_existente = VotoIncidencia.objects.filter(usuario=request.user, incidencia=incidencia).first()
+    if voto_existente:
+        if voto_existente.tipo == tipo:
+            voto_existente.delete()
+            mi_voto = None
+        else:
+            voto_existente.tipo = tipo
+            voto_existente.save()
+            mi_voto = tipo
+    else:
+        VotoIncidencia.objects.create(usuario=request.user, incidencia=incidencia, tipo=tipo)
+        mi_voto = tipo
+
+    return Response({
+        'likes_count': incidencia.votos.filter(tipo='like').count(),
+        'dislikes_count': incidencia.votos.filter(tipo='dislike').count(),
+        'mi_voto': mi_voto
+    })
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def sancionar_reporte_falso(request, pk):
+    incidencia = get_object_or_404(Incidencia, pk=pk)
+    autor = incidencia.usuario
+    motivo = request.data.get('motivo', '').strip() or 'Publicación de reporte falso verificada por el equipo municipal.'
+
+    incidencia_id = incidencia.id
+    username_autor = autor.username if autor else 'Desconocido'
+    sanciones_count = 0
+    detalle_sancion = "Reporte falso eliminado."
+
+    with transaction.atomic():
+        if autor:
+            perfil, _ = PerfilSancionUsuario.objects.get_or_create(usuario=autor)
+            perfil.aplicar_sancion(motivo=motivo)
+            sanciones_count = perfil.sanciones_count
+            if perfil.bloqueado_permanente:
+                detalle_sancion = "3ª sanción aplicada: acceso revocado permanentemente."
+            elif perfil.sanciones_count == 2:
+                detalle_sancion = "2ª sanción aplicada: suspensión de 24 horas + advertencia de bloqueo definitivo."
+            else:
+                detalle_sancion = "1ª sanción aplicada: suspensión de 2 horas."
+        incidencia.delete()
+
+    return Response({
+        'eliminado_id': incidencia_id,
+        'usuario': username_autor,
+        'sanciones_count': sanciones_count,
+        'detalle': detalle_sancion
     })

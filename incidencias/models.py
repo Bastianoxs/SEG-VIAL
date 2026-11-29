@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.utils import timezone
 from datetime import timedelta
+from django.conf import settings
 
 
 class Usuario(AbstractUser):
@@ -119,3 +120,49 @@ class ReporteClimatico(models.Model):
 
     def __str__(self):
         return f"Inundación Tipo {self.nivel_inundacion} ({self.radio_metros}m) - #{self.id}"
+
+class VotoIncidencia(models.Model):
+    TIPO_CHOICES = (
+        ('like', 'Like'),
+        ('dislike', 'Dislike'),
+    )
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='votos_incidencias')
+    incidencia = models.ForeignKey('Incidencia', on_delete=models.CASCADE, related_name='votos')
+    tipo = models.CharField(max_length=10, choices=TIPO_CHOICES)
+    fecha = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('usuario', 'incidencia')
+
+
+class PerfilSancionUsuario(models.Model):
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='estado_sancion')
+    sanciones_count = models.PositiveIntegerField(default=0)
+    suspendido_hasta = models.DateTimeField(null=True, blank=True)
+    bloqueado_permanente = models.BooleanField(default=False)
+    ultimo_motivo = models.TextField(blank=True, default='')
+
+    def puede_reportar(self):
+        if self.bloqueado_permanente:
+            return False, "Tu cuenta tiene 3 sanciones acumuladas y se ha revocado permanentemente el acceso para publicar reportes."
+        if self.suspendido_hasta and timezone.now() < self.suspendido_hasta:
+            restante = self.suspendido_hasta - timezone.now()
+            horas = int(restante.total_seconds() // 3600)
+            minutos = int((restante.total_seconds() % 3600) // 60)
+            aviso_extra = ""
+            if self.sanciones_count == 2:
+                aviso_extra = " ADVERTENCIA: Esta es tu segunda sanción; si recibes una tercera sanción perderás el acceso a reportar."
+            return False, f"No puedes publicar reportes por sanción activa (tiempo restante: {horas}h {minutos}m).{aviso_extra}"
+        return True, ""
+
+    def aplicar_sancion(self, motivo="Reporte falso confirmado por la Municipalidad"):
+        self.sanciones_count += 1
+        self.ultimo_motivo = motivo
+        if self.sanciones_count == 1:
+            self.suspendido_hasta = timezone.now() + timedelta(hours=2)
+        elif self.sanciones_count == 2:
+            self.suspendido_hasta = timezone.now() + timedelta(hours=24)
+        else:
+            self.suspendido_hasta = None
+            self.bloqueado_permanente = True
+        self.save()

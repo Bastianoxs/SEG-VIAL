@@ -23,3 +23,6 @@ mobile_app/android/app/build/
 mobile_app/android/captures/
 *.apk
 *.aab
+
+node_modules/
+mobile_app/node_modules/

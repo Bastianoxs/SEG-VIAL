@@ -9,6 +9,8 @@ from .views import (
     vista_restablecer_password,
     manifest_pwa,
     api_clasificaciones,
+    votar_incidencia,
+    sancionar_reporte_falso,
     RegistroCiudadanoView,
     ReenviarVerificacionView,
     LoginCiudadanoView,
@@ -40,6 +42,10 @@ urlpatterns = [
     path('api/auth/recuperar-password/', RecuperarPasswordView.as_view(), name='api_recuperar_password'),
     path('api/auth/confirmar-password/', ConfirmarPasswordView.as_view(), name='api_confirmar_password'),
     path('api/auth/perfil/', PerfilUsuarioView.as_view(), name='api_perfil'),
+
+    # Votos comunitarios y sanciones por reporte falso
+    path('api/incidencias/<int:pk>/votar/', votar_incidencia, name='api_votar_incidencia'),
+    path('api/municipal/incidencias/<int:pk>/sancionar_falso/', sancionar_reporte_falso, name='api_sancionar_reporte_falso'),
 
     # JWT estándar (compatibilidad dashboard municipal)
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),

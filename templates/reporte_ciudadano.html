@@ -3,506 +3,375 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="/manifest.json">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230F172A'/%3E%3Cpath d='M15 45 C 15 20, 50 15, 50 15' stroke='%2338BDF8' stroke-width='8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M50 15 C 50 15, 85 20, 85 45' stroke='%23F59E0B' stroke-width='8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z' fill='%230F172A' stroke='%2338BDF8' stroke-width='4'/%3E%3Cpath d='M43 72 L48 48 H52 L57 72 Z' fill='%23FFFFFF'/%3E%3Cpath d='M50 51 V56' stroke='%230F172A' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M50 61 V67' stroke='%230F172A' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
-  <title>Seguridad Vial</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Seguridad Vial · Curicó</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="{% static 'css/reporte_ciudadano.css' %}?v=2">
 </head>
 <body>
-  <div class="phone-frame">
+{% csrf_token %}
 
-    <!-- ==================== PESTAÑA IZQUIERDA: CERCA DE MÍ ==================== -->
-    <div id="viewCerca" class="main-view">
-      <div class="page-header">
-        <div class="brand-logo-wrap">
-          <svg class="brand-logo-svg" viewBox="0 0 100 100" fill="none">
-            <path d="M15 45 C 15 20, 50 15, 50 15" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" />
-            <path d="M50 15 C 50 15, 85 20, 85 45" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" />
-            <path d="M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
-            <path d="M43 72 L48 48 H52 L57 72 Z" fill="#FFFFFF"/>
-            <path d="M50 51 V56" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
-            <path d="M50 61 V67" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <span class="brand-logo-text">Seguridad <span>Vial</span></span>
-        </div>
-        <span class="header-count" id="contadorCerca">0 alertas</span>
+<div class="app-shell">
+
+  <!-- ==================== VISTA 1: MAPA ==================== -->
+  <section id="viewMapa" class="main-view active">
+    <div id="map"></div>
+
+    <div class="top-hud">
+      <div class="brand-pill">
+        <svg class="brand-logo-svg" viewBox="0 0 100 115" fill="none">
+          <path d="M50 8L14 23V54C14 78.5 29.5 99.8 50 107C53.2 105.9 56.3 104.5 59.2 102.8" stroke="currentColor" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter"/>
+          <path d="M66.5 97.8C78.8 88.2 86 72.1 86 54V23L50 8" stroke="currentColor" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter"/>
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M50 30C39.5 30 31 38.3 31 48.6C31 61.8 50 80 50 80C50 80 69 61.8 69 48.6C69 38.3 60.5 30 50 30ZM50 55C46.1 55 43 51.9 43 48C43 44.1 46.1 41 50 41C53.9 41 57 44.1 57 48C57 51.9 53.9 55 50 55Z" fill="currentColor"/>
+        </svg>
+        <span class="brand-logo-text">SEG·<span>VIAL</span></span>
       </div>
-      <div class="cerca-toolbar">
-        <div class="sort-pills">
-          <button class="sort-pill active" id="sortDistBtn" onclick="cambiarOrdenCerca('distancia')">Más cercanas</button>
-          <button class="sort-pill" id="sortDateBtn" onclick="cambiarOrdenCerca('fecha')">Más recientes</button>
+
+      <div class="hud-pills-row">
+        <button type="button" class="hud-pill" onclick="toggleGpsDrawer()">
+          <span id="gpsDot" class="gps-indicator"></span>
+          <span id="gpsLabel">Buscando GPS...</span>
+        </button>
+
+        <button type="button" id="weatherPillBox" class="hud-pill" onclick="toggleWeather()">
+          <span id="weatherIconSlot">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
+          </span>
+          <span id="weatherMini">Cargando clima...</span>
+        </button>
+      </div>
+
+      <div id="gpsDrawer" class="hud-drawer">
+        <div style="font-weight:700; margin-bottom:4px; font-family:'Space Grotesk',sans-serif; text-transform:uppercase; font-size:11.5px; letter-spacing:0.06em;">Estado de Geolocalización</div>
+        <div id="gpsDiagnosticMsg" style="color:#A1A1AA; font-size:11.5px; margin-bottom:10px;">
+          Obteniendo coordenadas del navegador...
         </div>
-        <select id="radioCercaSelect" class="radio-select" onchange="renderAlertasCercanas()">
-          <option value="999">Todo el sector</option>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-gps-opt primary" onclick="iniciarSeguimientoGPS(true)">Usar mi GPS</button>
+          <button type="button" class="btn-gps-opt" onclick="activarModoPinManual()">Fijar en mapa</button>
+        </div>
+      </div>
+
+      <div id="weatherDrawer" class="hud-drawer">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <div>
+            <div id="weatherLocationTitle" style="font-weight:700; font-family:'Space Grotesk',sans-serif;">Curicó · Clima en vivo</div>
+            <div id="weatherConditionSub" style="font-size:11px; color:#A1A1AA;">Consultando pronóstico...</div>
+          </div>
+          <div id="weatherBigTemp" style="font-size:22px; font-weight:700; font-family:'Space Grotesk',sans-serif;">--°C</div>
+        </div>
+        <div id="weatherVerticalList" style="margin-top:8px;"></div>
+        <div style="margin-top:10px; font-size:11px; color:#A1A1AA;" id="floodZonesCountText">
+          0 zonas inundables mapeadas
+        </div>
+      </div>
+    </div>
+
+    <div class="map-tools-stack">
+      <button type="button" class="tool-btn" onclick="toggleFilters()" title="Filtrar incidencias">
+        <svg class="icon" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+      </button>
+      <button type="button" id="btnMapStyleTool" class="tool-btn" onclick="alternarCapaGoogleMaps()" title="Vista Satélite / Mapa">
+        <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+      </button>
+      <button type="button" id="btnNearTool" class="tool-btn" onclick="toggleSoloCercaMapa()" title="Radio cercano (1.5 km)">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+      </button>
+      <button type="button" id="btnPushTool" class="tool-btn active" onclick="togglePushProactivo()" title="Alertas de proximidad">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+      </button>
+      <button type="button" class="tool-btn" onclick="centrarEnUsuario()" title="Centrar en mi ubicación">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+      </button>
+    </div>
+
+    <div id="filterPopover" class="filter-popover">
+      <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:0.08em;">Filtrar alertas en mapa</div>
+      <div id="riskChips" class="chip-group">
+        <button type="button" class="chip active" onclick="setFiltroRiesgo('', this)">Todos</button>
+        <button type="button" class="chip" onclick="setFiltroRiesgo('Motorizado', this)">Motorizado</button>
+        <button type="button" class="chip" onclick="setFiltroRiesgo('Ciclista', this)">Ciclista</button>
+        <button type="button" class="chip" onclick="setFiltroRiesgo('Peatonal', this)">Peatonal</button>
+      </div>
+      <div style="margin-top:12px; display:flex; flex-direction:column; gap:8px; font-size:12px;">
+        <label style="display:flex; align-items:center; gap:7px; cursor:pointer;">
+          <input type="checkbox" id="chkCerca" onchange="aplicarFiltrosMapa()"> Solo radio de 1.5 km
+        </label>
+        <label style="display:flex; align-items:center; gap:7px; cursor:pointer;">
+          <input type="checkbox" id="chkClimaFiltro" onchange="aplicarFiltrosMapa()"> Solo riesgos climáticos
+        </label>
+        <label style="display:flex; align-items:center; gap:7px; cursor:pointer;">
+          <input type="checkbox" id="chkMapaInundacion" checked onchange="renderizarZonasInundables()"> Mostrar zonas inundables
+        </label>
+      </div>
+    </div>
+
+    <div id="idleActionRow" class="bottom-action-dock">
+      <button type="button" class="btn-route-main" onclick="abrirComoLlegar()">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+        <span>Cómo llegar</span>
+      </button>
+
+      <button type="button" id="btnWebAppWarning" class="btn-web-warning" onclick="abrirModalDescargaApp()">
+        <svg class="icon icon-sm" viewBox="0 0 24 24">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <span>App Móvil</span>
+      </button>
+    </div>
+
+    <div id="routeCard" class="route-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="font-family:'Space Grotesk',sans-serif; font-size:13.5px; text-transform:uppercase; letter-spacing:0.06em;">Planificar ruta segura</strong>
+        <button type="button" onclick="cancelarComoLlegar()" style="background:none; border:none; font-size:18px; cursor:pointer; color:#A1A1AA;">&times;</button>
+      </div>
+
+      <div class="mode-selector">
+        <button type="button" id="mode-driving" class="mode-btn active" onclick="cambiarModoTransporte('driving')">Auto</button>
+        <button type="button" id="mode-cycling" class="mode-btn" onclick="cambiarModoTransporte('cycling')">Bicicleta</button>
+        <button type="button" id="mode-foot" class="mode-btn" onclick="cambiarModoTransporte('foot')">A pie</button>
+      </div>
+
+      <input type="text" id="inputOrigen" class="route-input" placeholder="Origen" oninput="buscarSugerencias(this.value, 'origen')">
+      <input type="text" id="inputDestino" class="route-input" placeholder="¿A dónde vas? (escribe o toca el mapa)" onfocus="buscarSugerencias(this.value, 'destino')" oninput="buscarSugerencias(this.value, 'destino')">
+
+      <div id="suggestionsList" class="suggestions-box"></div>
+
+      <div id="routeResultArea" style="display:none;">
+        <div id="routeOptionsStack"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VISTA 2: CERCA DE MÍ ==================== -->
+  <section id="viewCerca" class="main-view">
+    <div class="page-container">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.12);">
+        <div>
+          <span style="font-size:10.5px; text-transform:uppercase; letter-spacing:0.15em; color:#A1A1AA; font-weight:700;">Monitoreo Local</span>
+          <h2 style="font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:700; color:#FFFFFF; margin-top:2px;">Incidencias cercanas</h2>
+          <p id="contadorCerca" style="font-size:12.5px; color:#A1A1AA;">Cargando reportes...</p>
+        </div>
+        <select id="radioCercaSelect" onchange="renderAlertasCercanas()" style="padding:8px 10px; border-radius:2px; border:1px solid rgba(255,255,255,0.24); background:#18181B; color:#FAFAFA; font-size:12px; font-weight:600;">
+          <option value="999">Toda la comuna</option>
           <option value="1">Radio 1 km</option>
-          <option value="2">Radio 2 km</option>
+          <option value="3">Radio 3 km</option>
           <option value="5">Radio 5 km</option>
         </select>
       </div>
-      <div class="scroll-body" id="listaAlertasCerca">Cargando alertas cercanas...</div>
+
+      <div style="display:flex; gap:8px; margin-bottom:16px;">
+        <button type="button" id="sortDistBtn" class="chip active" onclick="cambiarOrdenCerca('distancia')">Más cercanas</button>
+        <button type="button" id="sortDateBtn" class="chip" onclick="cambiarOrdenCerca('fecha')">Más recientes</button>
+      </div>
+
+      <div id="listaAlertasCerca"></div>
     </div>
+  </section>
 
-    <!-- ==================== PESTAÑA CENTRAL: MAPA INTERACTIVO ==================== -->
-    <div id="viewMapa" class="main-view active">
-      <div id="map"></div>
+  <!-- ==================== VISTA 3: CUENTA DE USUARIO ==================== -->
+  <section id="viewUsuario" class="main-view">
+    <div class="page-container">
 
-      <div class="push-toast" id="pushToast">
-        <div class="push-toast-head">
-          <span>Alerta de proximidad vial</span>
-          <span id="pushToastDist">-- m</span>
+      <div id="authSection" class="card-box" style="max-width:460px; margin:20px auto;">
+        <span style="font-size:10.5px; text-transform:uppercase; letter-spacing:0.15em; color:#A1A1AA; font-weight:700;">Acceso Ciudadano</span>
+        <h2 style="font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:700; margin:4px 0;">Cuenta Ciudadana</h2>
+        <p style="font-size:12.5px; color:#A1A1AA; margin-bottom:16px;">Inicia sesión para validar reportes y guardar tus preferencias de ruta.</p>
+
+        <div id="authFeedback" class="alert-banner"></div>
+
+        <div id="authMainTabs" class="auth-tabs">
+          <button type="button" id="tabBtnLogin" class="tab-btn active" onclick="switchAuthTab('login')">Iniciar sesión</button>
+          <button type="button" id="tabBtnReg" class="tab-btn" onclick="switchAuthTab('register')">Registrarse</button>
         </div>
-        <div class="push-toast-body" id="pushToastText">Incidencia detectada cerca de tu recorrido.</div>
-        <div class="push-toast-actions">
-          <button class="btn-push-locate" id="btnPushLocate">Ver en mapa</button>
-          <button class="btn-push-dismiss" onclick="cerrarPushToast()">Entendido</button>
-        </div>
+
+        <form id="formLogin">
+          <div class="form-field">
+            <label>Usuario o correo electrónico</label>
+            <input type="text" id="loginUser" required>
+          </div>
+          <div class="form-field">
+            <label>Contraseña</label>
+            <input type="password" id="loginPass" required>
+          </div>
+          <button type="submit" class="btn-submit-primary">Entrar</button>
+          <div style="text-align:center; margin-top:12px;">
+            <button type="button" class="btn-link" onclick="switchAuthTab('recover')">¿Olvidaste tu contraseña?</button>
+          </div>
+        </form>
+
+        <form id="formRegister" style="display:none;">
+          <div class="form-field">
+            <label>Nombre completo</label>
+            <input type="text" name="nombre_completo" required>
+          </div>
+          <div class="form-field">
+            <label>RUT (sin puntos y con guión)</label>
+            <input type="text" id="regRut" name="rut" placeholder="12345678-9" required>
+          </div>
+          <div class="form-field">
+            <label>Nombre de usuario</label>
+            <input type="text" name="username" required>
+          </div>
+          <div class="form-field">
+            <label>Correo electrónico</label>
+            <input type="email" name="email" required>
+          </div>
+          <div class="form-field">
+            <label>Contraseña</label>
+            <input type="password" id="regPass" name="password" oninput="validarRegPassVisual()" required>
+            <div class="pass-rules">
+              <span id="prLen">8+ caracteres</span>
+              <span id="prUpper">Mayúscula</span>
+              <span id="prLower">Minúscula</span>
+              <span id="prNum">Número</span>
+              <span id="prSpec">Símbolo</span>
+            </div>
+          </div>
+          <button type="submit" class="btn-submit-primary">Crear cuenta</button>
+        </form>
+
+        <form id="formRecover" style="display:none;">
+          <div class="form-field">
+            <label>Ingresa tu correo registrado</label>
+            <input type="email" id="recoverEmail" required>
+          </div>
+          <button type="submit" class="btn-submit-primary">Enviar enlace de recuperación</button>
+          <div style="text-align:center; margin-top:12px;">
+            <button type="button" class="btn-link" onclick="switchAuthTab('login')">Volver a iniciar sesión</button>
+          </div>
+        </form>
       </div>
 
-      <div class="top-bar">
-        <div class="brand-pill" onclick="centrarEnUsuario()">
-          <svg class="brand-logo-svg" viewBox="0 0 100 100" fill="none">
-            <path d="M15 45 C 15 20, 50 15, 50 15" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" />
-            <path d="M50 15 C 50 15, 85 20, 85 45" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" />
-            <path d="M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
-            <path d="M43 72 L48 48 H52 L57 72 Z" fill="#FFFFFF"/>
-            <path d="M50 51 V56" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
-            <path d="M50 61 V67" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <span class="brand-logo-text">Seguridad <span>Vial</span></span>
-        </div>
-
-        <div class="top-pills-row">
-          <div class="status-pill" onclick="toggleGpsDrawer()">
-            <span class="gps-indicator" id="gpsDot"></span>
-            <span id="gpsLabel">Buscando GPS...</span>
+      <div id="profileSection" style="display:none;">
+        <div class="card-box" style="display:flex; align-items:center; gap:14px;">
+          <div id="profileAvatarLg" class="profile-avatar-lg">US</div>
+          <div style="flex:1;">
+            <h3 id="profUsername" style="font-family:'Space Grotesk',sans-serif; font-size:18px; font-weight:700;">Usuario</h3>
+            <div id="profRut" style="font-size:12px; color:#A1A1AA;">RUT</div>
+            <div id="profEmail" style="font-size:12px; color:#A1A1AA;">correo@ejemplo.cl</div>
+            <label style="display:inline-block; margin-top:6px; font-size:11.5px; color:#FFFFFF; text-decoration:underline; font-weight:600; cursor:pointer;">
+              Cambiar foto de perfil
+              <input type="file" accept="image/*" style="display:none;" onchange="subirNuevaFotoPerfil(this)">
+            </label>
           </div>
-          <div class="weather-pill" id="weatherPillBox" onclick="toggleWeather()">
-            <span id="weatherIconSlot"></span>
-            <span id="weatherMini">Detectando clima...</span>
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
-          </div>
-        </div>
-      </div>
-
-      <div class="gps-drawer" id="gpsDrawer">
-        <div class="weather-head">
-          <span class="weather-city">Ubicación en tiempo real</span>
-          <button class="icon-close-btn" onclick="toggleGpsDrawer()">
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <button type="button" onclick="cerrarSesion()" style="padding:8px 12px; border-radius:2px; border:1px solid rgba(239,68,68,0.35); background:rgba(239,68,68,0.12); color:#FCA5A5; font-family:'Space Grotesk',sans-serif; font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; cursor:pointer;">
+            Salir
           </button>
         </div>
-        <div class="gps-drawer-msg" id="gpsDiagnosticMsg">Detectando señal satelital...</div>
-        <div class="gps-drawer-actions">
-          <button type="button" class="btn-gps-opt primary" onclick="iniciarSeguimientoGPS(true); toggleGpsDrawer();">Activar seguimiento GPS real</button>
-          <button type="button" class="btn-gps-opt" onclick="activarModoPinManual()">Marcar mi posición tocando el mapa</button>
-        </div>
-      </div>
 
-      <div class="weather-drawer" id="weatherDrawer">
-        <div class="weather-head">
-          <div>
-            <div class="weather-city" id="weatherLocationTitle">Ubicación actual</div>
-            <div class="weather-temp-now" id="weatherBigTemp">--°C</div>
-            <div class="weather-sub-now" id="weatherConditionSub">Consultando pronóstico local...</div>
-          </div>
-          <button class="icon-close-btn" onclick="toggleWeather()">
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-          </button>
+        <div id="sancionEstadoBox" class="alert-banner err"></div>
+
+        <div class="auth-tabs">
+          <button type="button" id="subTabMiCuenta" class="tab-btn active" onclick="cambiarSubTabCuenta('micuenta')">Mis Datos</button>
+          <button type="button" id="subTabHistorial" class="tab-btn" onclick="cambiarSubTabCuenta('historial')">Mis Reportes</button>
         </div>
 
-        <div class="weather-list" id="weatherVerticalList"></div>
-
-        <div class="weather-rain-row">
-          <div>
-            <div>Zonas inundables (usuarios)</div>
-            <div class="weather-micro" id="floodZonesCountText">0 zonas mapeadas</div>
-          </div>
-          <label class="toggle-switch">
-            <input type="checkbox" id="chkMapaInundacion" checked onchange="renderizarZonasInundables()">
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-
-        <div class="weather-rain-row">
-          <div>
-            <div>Simular zona lluviosa</div>
-            <div class="weather-micro">Habilita reporte climático de prueba</div>
-          </div>
-          <label class="toggle-switch">
-            <input type="checkbox" id="chkLluvia" onchange="toggleSimulacionLluvia()">
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-
-        <button type="button" id="btnDrawerReporteClimatico" class="btn-weather-flood locked" onclick="abrirModalReporteClimatico()">
-          Reporte climático (Solo en zona con lluvia)
-        </button>
-      </div>
-
-      <div class="right-toolbar">
-        <button class="tool-btn" id="btnFilterTool" onclick="toggleFilters()" title="Filtrar incidencias">
-          <svg class="icon" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
-        </button>
-        <button class="tool-btn" id="btnMapStyleTool" onclick="alternarCapaGoogleMaps()" title="Cambiar vista Calles / Satélite">
-          <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
-        </button>
-        <button class="tool-btn active" id="btnPushTool" onclick="togglePushProactivo()" title="Alertas de proximidad">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-        </button>
-        <button class="tool-btn" id="btnNearTool" onclick="toggleSoloCercaMapa()" title="Radio de proximidad">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"></circle><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path></svg>
-        </button>
-        <button class="tool-btn" onclick="centrarEnUsuario()" title="Centrar ubicación">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="22" y1="12" x2="18" y2="12"></line><line x1="6" y1="12" x2="2" y2="12"></line><line x1="12" y1="6" x2="12" y2="2"></line><line x1="12" y1="22" x2="12" y2="18"></line></svg>
-        </button>
-      </div>
-
-      <div class="filter-popover" id="filterPopover">
-        <div class="popover-title">Categoría de riesgo</div>
-        <div class="chip-group" id="riskChips">
-          <button class="chip active" onclick="setFiltroRiesgo('', this)">Todos</button>
-          <button class="chip" onclick="setFiltroRiesgo('Motorizado', this)">Vehículo</button>
-          <button class="chip" onclick="setFiltroRiesgo('Ciclista', this)">Ciclista</button>
-          <button class="chip" onclick="setFiltroRiesgo('Peatonal', this)">Peatón</button>
-        </div>
-        <div class="switch-row">
-          <span>Radio cercano (1.5 km)</span>
-          <input type="checkbox" id="chkCerca" onchange="aplicarFiltrosMapa()">
-        </div>
-        <div class="switch-row">
-          <span>Solo riesgo climático</span>
-          <input type="checkbox" id="chkClimaFiltro" onchange="aplicarFiltrosMapa()">
-        </div>
-      </div>
-
-      <div class="map-bottom-controls">
-        <div class="action-pills-stack" id="idleActionRow">
-          <button class="btn-reporte-climatico disabled-dry" id="btnMainReporteClimatico" onclick="abrirModalReporteClimatico()">
-            <span class="btn-clima-left">
-              <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"></path><line x1="8" y1="13" x2="8" y2="21"></line><line x1="16" y1="13" x2="16" y2="21"></line></svg>
-              <span>Reporte climático</span>
-            </span>
-            <span class="clima-badge-pill" id="climaBtnStatusBadge">Requiere zona lluviosa</span>
-          </button>
-
-          <div class="action-pills-row">
-            <button class="btn-como-llegar" onclick="abrirComoLlegar()">
-              <svg class="icon" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
-              <span>Cómo llegar</span>
-            </button>
-            <button class="fab-reportar" onclick="abrirModalReportar()">
-              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
-              <span>Reportar</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="route-card" id="routeCard">
-          <div class="route-header">
-            <span class="route-title">Planificar recorrido</span>
-            <button class="btn-cancel-route" onclick="cancelarComoLlegar()">
-              <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-              <span>Cancelar</span>
-            </button>
-          </div>
-
-          <div class="route-waypoints-box">
-            <div class="waypoint-track">
-              <span class="dot-origin"></span>
-              <span class="track-line"></span>
-              <span class="dot-dest"></span>
+        <div id="panelMiCuenta" class="card-box">
+          <div id="perfilSavedBanner" class="alert-banner ok"></div>
+          <form id="formPerfilDatos">
+            <div class="form-field">
+              <label>Nombre completo</label>
+              <input type="text" id="inpNombreCompleto">
             </div>
-            <div class="route-inputs-col">
-              <div class="input-with-btn">
-                <input type="text" id="inputOrigen" class="route-input" value="Mi ubicación actual" onfocus="this.select()" oninput="buscarSugerencias(this.value, 'origen')">
-                <button type="button" class="mini-icon-btn" onclick="usarGPSComoOrigen()" title="Usar GPS actual">
-                  <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
-                </button>
-              </div>
-              <input type="text" id="inputDestino" class="route-input" placeholder="Buscar destino o tocar el mapa..." onfocus="buscarSugerencias(this.value, 'destino')" oninput="buscarSugerencias(this.value, 'destino')">
+            <div class="form-field">
+              <label>Fecha de nacimiento</label>
+              <input type="date" id="inpFechaNacimiento">
             </div>
-          </div>
-
-          <div class="suggestions-list" id="suggestionsList"></div>
-
-          <div class="mode-tabs">
-            <button class="mode-btn active" id="mode-driving" onclick="cambiarModoTransporte('driving')">
-              <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"></path><circle cx="6.5" cy="16.5" r="2.5"></circle><circle cx="16.5" cy="16.5" r="2.5"></circle></svg>
-              <span>Vehículo</span>
-            </button>
-            <button class="mode-btn" id="mode-cycling" onclick="cambiarModoTransporte('cycling')">
-              <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"></circle><circle cx="18.5" cy="17.5" r="3.5"></circle><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"></path></svg>
-              <span>Bicicleta</span>
-            </button>
-            <button class="mode-btn" id="mode-foot" onclick="cambiarModoTransporte('foot')">
-              <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"></circle><path d="m7 21 3-4"></path><path d="m16 21-2-4-3-3 1-6"></path><path d="m6 12 2-3 4-1 3 3 3 1"></path></svg>
-              <span>Caminando</span>
-            </button>
-          </div>
-
-          <div id="routeResultArea" style="display:none;">
-            <div class="route-options-stack" id="routeOptionsStack"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ==================== PESTAÑA DERECHA: CUENTA CIUDADANA ==================== -->
-    <div id="viewUsuario" class="main-view">
-      <div class="page-header">
-        <div class="brand-logo-wrap">
-          <svg class="brand-logo-svg" viewBox="0 0 100 100" fill="none">
-            <path d="M15 45 C 15 20, 50 15, 50 15" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" />
-            <path d="M50 15 C 50 15, 85 20, 85 45" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" />
-            <path d="M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
-            <path d="M43 72 L48 48 H52 L57 72 Z" fill="#FFFFFF"/>
-            <path d="M50 51 V56" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
-            <path d="M50 61 V67" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <span class="brand-logo-text">Seguridad <span>Vial</span></span>
-        </div>
-        <span class="header-count">Mi espacio</span>
-      </div>
-      <div class="scroll-body">
-
-        <div id="authSection" class="card-box">
-          <div class="auth-tabs" id="authMainTabs">
-            <button class="auth-tab active" id="tabBtnLogin" onclick="switchAuthTab('login')">Iniciar sesión</button>
-            <button class="auth-tab" id="tabBtnReg" onclick="switchAuthTab('register')">Registrarse</button>
-          </div>
-
-          <form id="formLogin">
-            <label class="field-lbl">Usuario o correo electrónico</label>
-            <input type="text" id="loginUser" class="form-field" placeholder="Ej. bastian_curico o correo@gmail.com" required>
-            <label class="field-lbl">Contraseña</label>
-            <input type="password" id="loginPass" class="form-field" placeholder="••••••••" required>
-            <button type="submit" class="btn-primary">Ingresar</button>
-            <div class="auth-link-row">
-              <button type="button" class="btn-link" onclick="switchAuthTab('recover')">¿Olvidaste tu contraseña?</button>
+            <div class="form-field">
+              <label>Teléfono</label>
+              <input type="text" id="inpTelefono">
             </div>
-          </form>
-
-          <form id="formRegister" style="display:none;">
-            <label class="field-lbl">Nombre de usuario</label>
-            <input type="text" name="username" id="regUser" class="form-field" placeholder="Ej. bastian_curico" required>
-
-            <label class="field-lbl">RUT (sin puntos y con guión)</label>
-            <input type="text" name="rut" id="regRut" class="form-field" placeholder="Ej. 21719411-3 o 21719411-k" oninput="this.value=this.value.replace(/\./g,'')" required>
-
-            <label class="field-lbl">Correo electrónico</label>
-            <input type="email" name="email" id="regEmail" class="form-field" placeholder="correo@ejemplo.com" required>
-
-            <label class="field-lbl">Contraseña</label>
-            <input type="password" name="password" id="regPass" class="form-field" placeholder="Mínimo 8 caracteres" oninput="validarRegPassVisual()" required>
-
-            <div class="pass-rules-box">
-              <div class="pass-rule" id="prLen">• Mínimo 8 caracteres</div>
-              <div class="pass-rule" id="prUpper">• Al menos una mayúscula (A-Z)</div>
-              <div class="pass-rule" id="prLower">• Al menos una minúscula (a-z)</div>
-              <div class="pass-rule" id="prNum">• Al menos un número (0-9)</div>
-              <div class="pass-rule" id="prSpec">• Al menos un carácter especial (@, #, $, !, *)</div>
-            </div>
-
-            <label class="field-lbl">Foto de perfil (opcional)</label>
-            <input type="file" name="foto" accept="image/*" class="file-input-spaced">
-            <button type="submit" class="btn-primary">Crear cuenta</button>
-          </form>
-
-          <form id="formRecover" style="display:none;">
-            <div class="section-subtitle">Recuperar contraseña</div>
-            <div class="section-help">
-              Ingresa tu correo registrado y te enviaremos un enlace para crear una nueva contraseña.
-            </div>
-            <label class="field-lbl">Correo electrónico</label>
-            <input type="email" id="recoverEmail" class="form-field" placeholder="correo@ejemplo.com" required>
-            <button type="submit" class="btn-primary">Enviar enlace de recuperación</button>
-            <div class="auth-center-row">
-              <button type="button" class="btn-link" onclick="switchAuthTab('login')">Volver a iniciar sesión</button>
-            </div>
-          </form>
-
-          <div id="authFeedback" class="alert-banner"></div>
-        </div>
-
-        <div id="profileSection" style="display:none;">
-          <div class="card-box">
-            <div class="profile-hero">
-              <div class="profile-avatar-lg" id="profileAvatarLg">U</div>
-              <div class="profile-meta">
-                <div class="profile-name" id="profUsername">Usuario</div>
-                <div class="profile-rut" id="profRut">RUT: --</div>
-                <div class="profile-email" id="profEmail">correo@ejemplo.cl</div>
-              </div>
-              <button onclick="cerrarSesion()" class="btn-logout-top">Cerrar sesión</button>
-            </div>
-          </div>
-
-          <div class="auth-tabs">
-            <button class="auth-tab active" id="subTabMiCuenta" onclick="cambiarSubTabCuenta('micuenta')">Mi cuenta</button>
-            <button class="auth-tab" id="subTabHistorial" onclick="cambiarSubTabCuenta('historial')">Historial de reportes</button>
-          </div>
-
-          <div id="panelMiCuenta" class="card-box">
-            <div class="section-subtitle">Completar datos personales</div>
-            <form id="formPerfilDatos">
-              <label class="field-lbl">Nombre completo</label>
-              <input type="text" id="inpNombreCompleto" class="form-field" placeholder="Ej. Bastián Sepúlveda Farías">
-
-              <label class="field-lbl">Día de nacimiento</label>
-              <input type="date" id="inpFechaNacimiento" class="form-field">
-
-              <label class="field-lbl">Teléfono de contacto</label>
-              <input type="tel" id="inpTelefono" class="form-field" placeholder="Ej. +56 9 1234 5678">
-
-              <label class="field-lbl">Medio de transporte preferido</label>
-              <select id="inpTransporte" class="form-field">
+            <div class="form-field">
+              <label>Transporte preferido</label>
+              <select id="inpTransporte">
                 <option value="driving">Vehículo motorizado</option>
                 <option value="cycling">Bicicleta</option>
-                <option value="foot">Peatonal / Caminando</option>
+                <option value="foot">Peatón</option>
               </select>
-
-              <label class="field-lbl">Sector habitual</label>
-              <input type="text" id="inpSector" class="form-field" placeholder="Ej. Centro, Aguas Negras, Sarmiento">
-
-              <label class="field-lbl">Actualizar fotografía de perfil</label>
-              <input type="file" accept="image/*" onchange="subirNuevaFotoPerfil(this)" class="file-input-spaced">
-
-              <button type="submit" class="btn-primary">Guardar datos de mi cuenta</button>
-            </form>
-            <div id="perfilSavedBanner" class="alert-banner ok"></div>
-          </div>
-
-          <div id="panelHistorialReportes" style="display:none;">
-            <div id="misAlertasLista">Cargando historial...</div>
-          </div>
+            </div>
+            <div class="form-field">
+              <label>Sector habitual</label>
+              <input type="text" id="inpSector">
+            </div>
+            <button type="submit" class="btn-submit-primary">Guardar cambios</button>
+          </form>
         </div>
 
-      </div>
-    </div>
-
-    <!-- ==================== MODAL REPORTAR INCIDENCIA VIAL ==================== -->
-    <div class="modal-backdrop" id="modalReportar">
-      <div class="sheet">
-        <div class="modal-head">
-          <h3 class="modal-title">Reportar incidencia vial</h3>
-          <button class="icon-close-btn" onclick="cerrarModalReportar()">
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-          </button>
+        <div id="panelHistorialReportes" style="display:none;">
+          <div id="misAlertasLista"></div>
         </div>
-        <div id="gpsGuardBox" class="guard-box"></div>
-        <form id="formNuevoReporte">
-          <label class="field-lbl">Clasificación y nivel de riesgo</label>
-          <select name="clasificacion" class="form-field" required>
-            <option value="">Selecciona el evento detectado...</option>
-            {% for c in clasificaciones %}
-              <option value="{{ c.id }}">{{ c.tipo }} — {{ c.nombre_evento }} ({{ c.nivel_riesgo }})</option>
-            {% endfor %}
-          </select>
-          <label class="field-lbl">Evidencia fotográfica</label>
-          <input type="file" name="fotografia" accept="image/*" capture="environment" required class="file-input-spaced">
-          <button type="submit" class="btn-primary btn-danger" id="btnEnviarReporte">
-            Publicar reporte en ubicación actual
-          </button>
-        </form>
-        <div id="reporteFeedback" class="feedback-text"></div>
       </div>
+
     </div>
+  </section>
 
-    <!-- ==================== MODAL REPORTE CLIMÁTICO ==================== -->
-    <div class="modal-backdrop" id="modalReporteClimatico">
-      <div class="sheet">
-        <div class="modal-head">
-          <div>
-            <h3 class="modal-title">Reporte climático — Zona inundada</h3>
-            <div class="weather-micro">Observa el círculo en el mapa superior para ajustar la magnitud</div>
-          </div>
-          <button class="icon-close-btn" onclick="cerrarModalReporteClimatico()">
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-          </button>
-        </div>
-
-        <div id="climaGuardBox" class="guard-box"></div>
-
-        <form id="formReporteClimatico">
-          <input type="hidden" name="nivel_inundacion" id="inputNivelInundacion" value="1">
-
-          <label class="field-lbl">1. Nivel de inundación observado</label>
-          <div class="flood-levels-grid">
-            <div class="flood-level-opt selected" id="floodOpt1" onclick="seleccionarNivelInundacion(1)">
-              <div class="flood-badge-num" style="background:#0284c7;">T1</div>
-              <div>
-                <div class="flood-opt-title">Tipo 1 — Cubre los pies</div>
-                <div class="flood-opt-desc">Acumulación superficial que cubre calzado o tobillos.</div>
-              </div>
-            </div>
-
-            <div class="flood-level-opt" id="floodOpt2" onclick="seleccionarNivelInundacion(2)">
-              <div class="flood-badge-num" style="background:#1D4ED8;">T2</div>
-              <div>
-                <div class="flood-opt-title">Tipo 2 — Bajo las rodillas</div>
-                <div class="flood-opt-desc">El agua llega hasta un poco más abajo de las rodillas.</div>
-              </div>
-            </div>
-
-            <div class="flood-level-opt" id="floodOpt3" onclick="seleccionarNivelInundacion(3)">
-              <div class="flood-badge-num" style="background:#7e22ce;">T3</div>
-              <div>
-                <div class="flood-opt-title">Tipo 3 — Por encima de las rodillas</div>
-                <div class="flood-opt-desc">Anegamiento profundo sobre las rodillas. Paso peligroso.</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="radius-header">
-            <label class="field-lbl" style="margin:0;">2. Radio estimado en mapa</label>
-            <strong id="radioInundacionLabel" class="radius-val">35 metros</strong>
-          </div>
-          <input type="range" name="radio_metros" id="rangeRadioInundacion" min="10" max="250" step="5" value="35"
-                 oninput="actualizarRadioInundacion(this.value)" class="range-slider">
-          <div class="radius-presets">
-            <button type="button" class="chip" onclick="fijarPresetRadio(15)">15 m (Esquina)</button>
-            <button type="button" class="chip" onclick="fijarPresetRadio(35)">35 m (Media cuadra)</button>
-            <button type="button" class="chip" onclick="fijarPresetRadio(80)">80 m (Cuadra)</button>
-            <button type="button" class="chip" onclick="fijarPresetRadio(160)">160 m (Sector)</button>
-          </div>
-
-          <label class="field-lbl">3. Fotografía de la zona inundada</label>
-          <input type="file" name="fotografia" accept="image/*" capture="environment" required class="file-input-spaced">
-
-          <button type="submit" class="btn-primary btn-cyan" id="btnEnviarReporteClimatico">
-            Registrar zona inundada en el mapa
-          </button>
-        </form>
-        <div id="climaReporteFeedback" class="feedback-text"></div>
+  <!-- ==================== BARRA DE NAVEGACIÓN INFERIOR ==================== -->
+  <nav class="bottom-nav">
+    <button type="button" id="navCerca" class="nav-btn" onclick="cambiarVista('Cerca')">
+      <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+      <span>Cerca de mí</span>
+    </button>
+    <button type="button" id="navMapa" class="nav-btn active" onclick="cambiarVista('Mapa')">
+      <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+      <span>Mapa</span>
+    </button>
+    <button type="button" id="navUsuario" class="nav-btn" onclick="cambiarVista('Usuario')">
+      <div id="navAvatarMini" class="nav-avatar-mini">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
       </div>
-    </div>
+      <span>Cuenta</span>
+    </button>
+  </nav>
 
-    <!-- BARRA INFERIOR -->
-    <nav class="bottom-nav">
-      <button class="nav-btn" id="navCerca" onclick="cambiarVista('Cerca')">
-        <svg class="icon icon-lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"></circle><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path></svg>
-        <span>Cerca de mí</span>
-      </button>
-      <button class="nav-btn active" id="navMapa" onclick="cambiarVista('Mapa')">
-        <svg class="icon icon-lg" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
-        <span>Mapa</span>
-      </button>
-      <button class="nav-btn" id="navUsuario" onclick="cambiarVista('Usuario')">
-        <span class="nav-avatar-mini" id="navAvatarMini">
-          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-        </span>
-        <span>Cuenta</span>
-      </button>
-    </nav>
+</div>
+
+<!-- ==================== TOAST DE ALERTA POR PROXIMIDAD ==================== -->
+<div id="pushToast" class="push-toast">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+    <strong style="font-size:12px; font-family:'Space Grotesk',sans-serif; text-transform:uppercase; letter-spacing:0.06em; color:#EAB308;">⚠️ Alerta cercana (<span id="pushToastDist"></span>)</strong>
+    <button type="button" onclick="cerrarPushToast()" style="background:none; border:none; color:#A1A1AA; font-size:16px; cursor:pointer;">&times;</button>
   </div>
+  <div id="pushToastText" style="font-size:12px; color:#FAFAFA; margin-bottom:8px;"></div>
+  <button type="button" id="btnPushLocate" style="background:#FFFFFF; color:#080809; border:none; border-radius:2px; padding:6px 10px; font-family:'Space Grotesk',sans-serif; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; cursor:pointer;">
+    Ver en el mapa
+  </button>
+</div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="{% static 'js/reporte_ciudadano.js' %}"></script>
+<!-- ==================== MODAL ADVERTENCIA: DESCARGAR APP MÓVIL ==================== -->
+<div id="modalDescargaAppWeb" class="modal-app-overlay" onclick="if(event.target===this) cerrarModalDescargaApp()">
+  <div class="modal-app-card">
+    <div style="width:52px; height:52px; border-radius:2px; background:#080809; color:#EAB308; display:flex; align-items:center; justify-content:center; margin:0 auto 14px;">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+    </div>
+    <h3 style="margin:0 0 8px; font-family:'Space Grotesk',sans-serif; font-size:19px; font-weight:700; color:#080809;">Funciones completas en la App Móvil</h3>
+    <p style="margin:0 0 18px; font-size:13.5px; line-height:1.55; color:#3F3F46;">
+      En la versión web puedes consultar el mapa en tiempo real, calcular rutas seguras, revisar alertas cercanas y votar reportes.
+      <br><br>
+      Para <strong>reportar accidentes, incidencias viales o zonas inundadas</strong> con verificación GPS en terreno, descarga nuestra aplicación móvil oficial.
+    </p>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <a href="{% static 'apk/seguridad-vial.apk' %}" download style="display:block; background:#080809; color:#FFFFFF; border:1px solid #080809; text-decoration:none; padding:13px; border-radius:2px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12.5px; text-transform:uppercase; letter-spacing:0.08em;">
+        Descargar App para Android (.APK)
+      </a>
+      <button type="button" onclick="cerrarModalDescargaApp()" style="background:transparent; color:#080809; border:1px solid #D4D4D8; padding:11px; border-radius:2px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:0.06em; cursor:pointer;">
+        Continuar en versión Web
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{% static 'js/reporte_ciudadano.js' %}?v=2"></script>
 </body>
 </html>

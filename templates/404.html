@@ -6,70 +6,77 @@
   <title>404 — Ruta no encontrada | SEG-VIAL Curicó</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: linear-gradient(135deg, #090d16 0%, #0f172a 100%);
-      color: #0f172a; display: flex; align-items: center; justify-content: center;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #080809;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: #FAFAFA; display: flex; align-items: center; justify-content: center;
       padding: 20px; -webkit-font-smoothing: antialiased;
     }
     .card-404 {
-      width: 100%; max-width: 460px; background: #0f172a;
-      border-radius: 20px; padding: 34px 30px; text-align: center;
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      width: 100%; max-width: 460px; background: #111113;
+      border-radius: 4px; padding: 38px 32px; text-align: center;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.14);
     }
     .brand-logo-svg {
-      width: 72px; height: 72px; margin-bottom: 20px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45));
+      width: 64px; height: 74px; margin-bottom: 18px; color: #FFFFFF;
     }
     .badge-brand {
       display: inline-flex; align-items: center; gap: 8px;
-      background: rgba(29, 78, 216, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.22);
-      padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
-      margin-bottom: 16px;
+      background: rgba(255, 255, 255, 0.05); color: #A1A1AA;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 5px 12px; border-radius: 2px; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.14em; margin-bottom: 18px;
     }
     .code-404 {
-      font-size: 72px; font-weight: 800; line-height: 1; letter-spacing: -0.04em;
-      color: #ffffff; margin: 0 0 8px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 76px; font-weight: 700; line-height: 1; letter-spacing: -0.04em;
+      color: #FFFFFF; margin: 0 0 10px;
     }
-    .code-404 span { color: #38BDF8; }
+    .code-404 span { color: #EAB308; }
     .title-404 {
-      font-size: 20px; font-weight: 800; color: #ffffff; margin: 0 0 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 21px; font-weight: 700; color: #FFFFFF; margin: 0 0 10px;
+      letter-spacing: -0.02em;
     }
     .desc-404 {
-      font-size: 13.5px; color: #94a3b8; line-height: 1.55; margin: 0 0 24px;
+      font-size: 13.5px; color: #A1A1AA; line-height: 1.6; margin: 0 0 26px;
     }
     .actions-404 {
       display: flex; flex-direction: column; gap: 10px;
     }
     .btn-main {
       display: flex; align-items: center; justify-content: center; gap: 8px;
-      width: 100%; padding: 13px 16px; border-radius: 11px;
-      background: #1D4ED8; color: #ffffff; text-decoration: none;
-      font-size: 14px; font-weight: 700; transition: 0.15s;
+      width: 100%; padding: 13px 16px; border-radius: 2px;
+      background: #FFFFFF; color: #080809; border: 1px solid #FFFFFF;
+      text-decoration: none; font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; transition: 0.18s;
     }
-    .btn-main:hover { background: #1e40af; }
+    .btn-main:hover { background: transparent; color: #FFFFFF; }
     .btn-sec {
       display: flex; align-items: center; justify-content: center; gap: 8px;
-      width: 100%; padding: 11px 16px; border-radius: 11px;
-      background: #1e293b; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.08);
-      text-decoration: none; font-size: 13px; font-weight: 600; transition: 0.15s;
+      width: 100%; padding: 12px 16px; border-radius: 2px;
+      background: transparent; color: #FAFAFA; border: 1px solid rgba(255, 255, 255, 0.24);
+      text-decoration: none; font-family: 'Space Grotesk', sans-serif;
+      font-size: 12.5px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.08em; transition: 0.18s;
     }
-    .btn-sec:hover { background: #334155; }
+    .btn-sec:hover { background: #FFFFFF; color: #080809; border-color: #FFFFFF; }
   </style>
 </head>
 <body>
   <div class="card-404">
-    <svg class="brand-logo-svg" viewBox="0 0 100 100" fill="none">
-      <path d="M15 45 C 15 20, 50 15, 50 15" stroke="#38BDF8" stroke-width="6" stroke-linecap="round" />
-      <path d="M50 15 C 50 15, 85 20, 85 45" stroke="#F59E0B" stroke-width="6" stroke-linecap="round" />
-      <path d="M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z" fill="#0F172A" stroke="#1D4ED8" stroke-width="2.5"/>
-      <path d="M43 72 L48 48 H52 L57 72 Z" fill="#FFFFFF"/>
-      <path d="M50 51 V56" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M50 61 V67" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round"/>
+    <svg class="brand-logo-svg" viewBox="0 0 100 115" fill="none">
+      <path d="M50 8L14 23V54C14 78.5 29.5 99.8 50 107C53.2 105.9 56.3 104.5 59.2 102.8" stroke="currentColor" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter"/>
+      <path d="M66.5 97.8C78.8 88.2 86 72.1 86 54V23L50 8" stroke="currentColor" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M50 30C39.5 30 31 38.3 31 48.6C31 61.8 50 80 50 80C50 80 69 61.8 69 48.6C69 38.3 60.5 30 50 30ZM50 55C46.1 55 43 51.9 43 48C43 44.1 46.1 41 50 41C53.9 41 57 44.1 57 48C57 51.9 53.9 55 50 55Z" fill="currentColor"/>
     </svg>
     <br>
     <div class="badge-brand">SEG-VIAL Curicó · Control de Rutas</div>

@@ -1,14 +1,13 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230F172A'/%3E%3Cpath d='M15 45 C 15 20, 50 15, 50 15' stroke='%2338BDF8' stroke-width='8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M50 15 C 50 15, 85 20, 85 45' stroke='%23F59E0B' stroke-width='8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z' fill='%230F172A' stroke='%2338BDF8' stroke-width='4'/%3E%3Cpath d='M43 72 L48 48 H52 L57 72 Z' fill='%23FFFFFF'/%3E%3Cpath d='M50 51 V56' stroke='%230F172A' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M50 61 V67' stroke='%230F172A' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
-  <title>Seguridad Vial</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23080809'/%3E%3Cpath d='M50 10 L86 23 V50 C86 72 70 86 50 92 C30 86 14 72 14 50 V23 L50 10 Z' fill='%23141417' stroke='%237AA4B5' stroke-width='5'/%3E%3Cpath d='M50 28 C39 28 31 36 31 46 C31 59 50 75 50 75 C50 75 69 59 69 46 C69 36 61 28 50 28 Z' fill='%23FFFFFF'/%3E%3Ccircle cx='50' cy='46' r='7' fill='%230B0B0D'/%3E%3C/svg%3E">
+  <title>SEG·VIAL | Centro Operativo Municipal · Curicó</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="css/dashboard_municipal.css">
 <script>
@@ -68,14 +67,16 @@
       bottom: "16px",
       right: "16px",
       zIndex: "9999",
-      background: "#0f172a",
-      color: "#f8fafc",
-      border: "1px solid rgba(255,255,255,0.25)",
-      borderRadius: "999px",
+      background: "#111113",
+      color: "#FFFFFF",
+      border: "1px solid #35363E",
+      borderRadius: "2px",
       padding: "10px 16px",
+      fontFamily: "'Space Grotesk', sans-serif",
       fontSize: "12px",
       fontWeight: "700",
-      boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
+      letterSpacing: "0.02em",
+      boxShadow: "0 10px 28px rgba(0,0,0,0.8)",
       cursor: "pointer"
     });
     btnVolver.addEventListener("click", () => {
@@ -94,15 +95,13 @@
     <div class="login-card">
       <div class="login-brand">
         <svg class="brand-logo-svg" viewBox="0 0 100 100" fill="none">
-          <path d="M15 45 C 15 20, 50 15, 50 15" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" />
-          <path d="M50 15 C 50 15, 85 20, 85 45" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" />
-          <path d="M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
-          <path d="M43 72 L48 48 H52 L57 72 Z" fill="#FFFFFF"/>
-          <path d="M50 51 V56" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
-          <path d="M50 61 V67" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+          <path d="M50 8 L88 22 V50 C88 73 71 88 50 94 C29 88 12 73 12 50 V22 L50 8 Z" fill="#141417" stroke="#7AA4B5" stroke-width="5"/>
+          <path d="M50 16 L80 27 V49 C80 68 66 80 50 86 C34 80 20 68 20 49 V27 L50 16 Z" fill="#0B0B0D"/>
+          <path d="M50 28 C39 28 31 36 31 46 C31 59 50 75 50 75 C50 75 69 59 69 46 C69 36 61 28 50 28 Z" fill="#FFFFFF"/>
+          <circle cx="50" cy="46" r="7" fill="#0B0B0D"/>
         </svg>
         <div>
-          <div class="brand-title">Seguridad <span>Vial</span></div>
+          <div class="brand-title">SEG<span>·</span>VIAL</div>
           <div class="brand-sub">Gestión Vial y Respuesta Municipal · Curicó</div>
         </div>
       </div>
@@ -121,7 +120,7 @@
 
       <div class="login-error" id="loginErrorBox"></div>
       <div class="login-footer">
-        <a href="/">← Volver al mapa ciudadano</a>
+        <a href="index.html">← Volver al mapa ciudadano</a>
       </div>
     </div>
   </div>
@@ -133,15 +132,13 @@
     <header class="topbar">
       <div class="topbar-left">
         <svg class="brand-logo-svg sm" viewBox="0 0 100 100" fill="none">
-          <path d="M15 45 C 15 20, 50 15, 50 15" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" />
-          <path d="M50 15 C 50 15, 85 20, 85 45" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" />
-          <path d="M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
-          <path d="M43 72 L48 48 H52 L57 72 Z" fill="#FFFFFF"/>
-          <path d="M50 51 V56" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
-          <path d="M50 61 V67" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+          <path d="M50 8 L88 22 V50 C88 73 71 88 50 94 C29 88 12 73 12 50 V22 L50 8 Z" fill="#141417" stroke="#7AA4B5" stroke-width="5"/>
+          <path d="M50 16 L80 27 V49 C80 68 66 80 50 86 C34 80 20 68 20 49 V27 L50 16 Z" fill="#0B0B0D"/>
+          <path d="M50 28 C39 28 31 36 31 46 C31 59 50 75 50 75 C50 75 69 59 69 46 C69 36 61 28 50 28 Z" fill="#FFFFFF"/>
+          <circle cx="50" cy="46" r="7" fill="#0B0B0D"/>
         </svg>
         <div class="topbar-brand-text">
-          <h1 class="topbar-title">Seguridad <span>Vial</span></h1>
+          <h1 class="topbar-title">SEG<span>·</span>VIAL</h1>
           <span class="topbar-sub" id="lastSyncText">Sincronizando datos en vivo...</span>
         </div>
       </div>
@@ -163,6 +160,10 @@
         <button class="kpi-card ok" id="kpi-Solucionado" onclick="filtrarPorKpi('Solucionado')">
           <span class="kpi-val" id="countSolucionado">0</span>
           <span class="kpi-lbl">Solucionadas</span>
+        </button>
+        <button class="kpi-card suspect" id="kpi-sospechosos" onclick="filtrarPorKpi('sospechosos')">
+          <span class="kpi-val" id="countSospechosos">0</span>
+          <span class="kpi-lbl">Posibles falsos</span>
         </button>
         <button class="kpi-card flood" id="kpi-inundaciones" onclick="enfocarZonasInundables()">
           <span class="kpi-val" id="countInundaciones">0</span>
@@ -203,6 +204,7 @@
           <div class="filter-row">
             <select id="filterEstado" class="filter-select" onchange="aplicarFiltros()">
               <option value="activos">Estado: Activas (pendientes)</option>
+              <option value="sospechosos">Alerta: Posibles falsos (≥ 3 dislikes)</option>
               <option value="Reportado">Solo: Por verificar (Reportado)</option>
               <option value="Verificado">Solo: Verificadas</option>
               <option value="En Reparación">Solo: En reparación</option>
@@ -276,6 +278,12 @@
             </a>
 
             <h2 class="drawer-title" id="detTitulo">Evento vial</h2>
+
+            <div class="votes-summary-box" id="detVotesBox">
+              <span>Validación ciudadana: <strong id="detLikesCount">0</strong> 👍 · <strong id="detDislikesCount">0</strong> 👎</span>
+              <span id="detSuspectTag"></span>
+            </div>
+
             <div class="drawer-meta-grid">
               <div class="meta-cell">
                 <span class="meta-lbl">Tipo / Riesgo</span>
@@ -309,6 +317,9 @@
                 </button>
                 <button type="button" class="btn-act solve" onclick="ejecutarCambioEstado('Solucionado')">
                   ✔ Marcar solucionado
+                </button>
+                <button type="button" class="btn-act fake-sanction" onclick="sancionarReporteFalso()">
+                  ⛔ Reporte falso: Eliminar y sancionar usuario
                 </button>
               </div>
               <div class="action-feedback" id="actionFeedback"></div>

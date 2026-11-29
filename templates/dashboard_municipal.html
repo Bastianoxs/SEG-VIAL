@@ -4,11 +4,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230F172A'/%3E%3Cpath d='M15 45 C 15 20, 50 15, 50 15' stroke='%2338BDF8' stroke-width='8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M50 15 C 50 15, 85 20, 85 45' stroke='%23F59E0B' stroke-width='8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z' fill='%230F172A' stroke='%2338BDF8' stroke-width='4'/%3E%3Cpath d='M43 72 L48 48 H52 L57 72 Z' fill='%23FFFFFF'/%3E%3Cpath d='M50 51 V56' stroke='%230F172A' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M50 61 V67' stroke='%230F172A' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
-  <title>Seguridad Vial</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 115'%3E%3Crect width='100' height='115' rx='16' fill='%23080809'/%3E%3Cpath d='M50 12L18 26V55C18 77.5 32 97 50 103.5C53 102.5 55.8 101.2 58.4 99.6' stroke='%23FFFFFF' stroke-width='6.5' stroke-linecap='square' fill='none'/%3E%3Cpath d='M65 95C76.2 86.2 82 71.5 82 55V26L50 12' stroke='%23FFFFFF' stroke-width='6.5' stroke-linecap='square' fill='none'/%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M50 32C40.5 32 33 39.5 33 49C33 61 50 78 50 78C50 78 67 61 67 49C67 39.5 59.5 32 50 32ZM50 55C46.5 55 43.5 52 43.5 48.5C43.5 45 46.5 42 50 42C53.5 42 56.5 45 56.5 48.5C56.5 52 53.5 55 50 55Z' fill='%23FFFFFF'/%3E%3C/svg%3E">
+  <title>Seguridad Vial · Panel Municipal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="{% static 'css/dashboard_municipal.css' %}">
 </head>
@@ -18,13 +18,10 @@
   <div class="login-overlay" id="loginOverlay">
     <div class="login-card">
       <div class="login-brand">
-        <svg class="brand-logo-svg" viewBox="0 0 100 100" fill="none">
-          <path d="M15 45 C 15 20, 50 15, 50 15" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" />
-          <path d="M50 15 C 50 15, 85 20, 85 45" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" />
-          <path d="M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
-          <path d="M43 72 L48 48 H52 L57 72 Z" fill="#FFFFFF"/>
-          <path d="M50 51 V56" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
-          <path d="M50 61 V67" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+        <svg class="brand-logo-svg" viewBox="0 0 100 115" fill="none">
+          <path d="M50 8L14 23V54C14 78.5 29.5 99.8 50 107C53.2 105.9 56.3 104.5 59.2 102.8" stroke="currentColor" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter"/>
+          <path d="M66.5 97.8C78.8 88.2 86 72.1 86 54V23L50 8" stroke="currentColor" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter"/>
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M50 30C39.5 30 31 38.3 31 48.6C31 61.8 50 80 50 80C50 80 69 61.8 69 48.6C69 38.3 60.5 30 50 30ZM50 55C46.1 55 43 51.9 43 48C43 44.1 46.1 41 50 41C53.9 41 57 44.1 57 48C57 51.9 53.9 55 50 55Z" fill="currentColor"/>
         </svg>
         <div>
           <div class="brand-title">Seguridad <span>Vial</span></div>
@@ -57,13 +54,10 @@
     <!-- Barra Superior -->
     <header class="topbar">
       <div class="topbar-left">
-        <svg class="brand-logo-svg sm" viewBox="0 0 100 100" fill="none">
-          <path d="M15 45 C 15 20, 50 15, 50 15" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" />
-          <path d="M50 15 C 50 15, 85 20, 85 45" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" />
-          <path d="M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
-          <path d="M43 72 L48 48 H52 L57 72 Z" fill="#FFFFFF"/>
-          <path d="M50 51 V56" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
-          <path d="M50 61 V67" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+        <svg class="brand-logo-svg sm" viewBox="0 0 100 115" fill="none">
+          <path d="M50 8L14 23V54C14 78.5 29.5 99.8 50 107C53.2 105.9 56.3 104.5 59.2 102.8" stroke="currentColor" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter"/>
+          <path d="M66.5 97.8C78.8 88.2 86 72.1 86 54V23L50 8" stroke="currentColor" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter"/>
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M50 30C39.5 30 31 38.3 31 48.6C31 61.8 50 80 50 80C50 80 69 61.8 69 48.6C69 38.3 60.5 30 50 30ZM50 55C46.1 55 43 51.9 43 48C43 44.1 46.1 41 50 41C53.9 41 57 44.1 57 48C57 51.9 53.9 55 50 55Z" fill="currentColor"/>
         </svg>
         <div class="topbar-brand-text">
           <h1 class="topbar-title">Seguridad <span>Vial</span></h1>
@@ -155,7 +149,7 @@
         </div>
       </aside>
 
-      <!-- Columna Derecha: Mapa Google Maps + Cajón de Gestión -->
+      <!-- Columna Derecha: Mapa + Cajón de Gestión -->
       <section class="map-stage" id="mapStage">
         <div id="municipalMap"></div>
 

@@ -4,33 +4,55 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Verificación de Cuenta — SEG-VIAL Curicó</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <style>
+    * { box-sizing: border-box; }
     body {
-      margin: 0; font-family: 'Inter', sans-serif; background: #0f172a;
+      margin: 0; font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #080809;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 24px 24px;
       display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px;
     }
     .card {
-      background: #ffffff; max-width: 420px; width: 100%; border-radius: 18px;
-      padding: 28px; text-align: center; box-shadow: 0 20px 45px rgba(0,0,0,0.4);
+      background: #FFFFFF; color: #080809; max-width: 420px; width: 100%; border-radius: 4px;
+      padding: 32px 28px; text-align: center; box-shadow: 0 24px 48px rgba(0,0,0,0.65);
+      border: 1px solid rgba(255, 255, 255, 0.2);
     }
+    .logo-wrap { margin-bottom: 14px; color: #080809; }
     .badge {
-      display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
-      background: {{ exito|yesno:"#ecfdf5,#fef2f2" }};
-      color: {{ exito|yesno:"#059669,#dc2626" }};
-      margin-bottom: 12px;
+      display: inline-block; padding: 5px 12px; border-radius: 2px; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.12em;
+      background: {{ exito|yesno:"#080809,#FEF2F2" }};
+      color: {{ exito|yesno:"#FFFFFF,#DC2626" }};
+      border: 1px solid {{ exito|yesno:"#080809,#FECACA" }};
+      margin-bottom: 14px;
     }
-    h1 { margin: 0 0 10px; font-size: 20px; color: #0f172a; }
-    p { font-size: 14px; color: #475569; line-height: 1.5; margin-bottom: 22px; }
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      margin: 0 0 10px; font-size: 22px; font-weight: 700; color: #080809; letter-spacing: -0.02em;
+    }
+    p { font-size: 13.5px; color: #3F3F46; line-height: 1.55; margin-bottom: 24px; }
     .btn {
-      display: inline-block; width: 100%; box-sizing: border-box; padding: 13px;
-      background: #1d4ed8; color: #ffffff; text-decoration: none; border-radius: 10px;
-      font-weight: 600; font-size: 14px;
+      display: inline-block; width: 100%; padding: 13px;
+      background: #080809; color: #FFFFFF; border: 1px solid #080809;
+      text-decoration: none; border-radius: 2px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em;
+      transition: 0.18s;
     }
+    .btn:hover { background: transparent; color: #080809; }
   </style>
 </head>
 <body>
   <div class="card">
+    <div class="logo-wrap">
+      <svg width="46" height="53" viewBox="0 0 100 115" fill="none">
+        <path d="M50 8L14 23V54C14 78.5 29.5 99.8 50 107C53.2 105.9 56.3 104.5 59.2 102.8" stroke="currentColor" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter"/>
+        <path d="M66.5 97.8C78.8 88.2 86 72.1 86 54V23L50 8" stroke="currentColor" stroke-width="6.5" stroke-linecap="square" stroke-linejoin="miter"/>
+        <path fill-rule="evenodd" clip-rule="evenodd" d="M50 30C39.5 30 31 38.3 31 48.6C31 61.8 50 80 50 80C50 80 69 61.8 69 48.6C69 38.3 60.5 30 50 30ZM50 55C46.1 55 43 51.9 43 48C43 44.1 46.1 41 50 41C53.9 41 57 44.1 57 48C57 51.9 53.9 55 50 55Z" fill="currentColor"/>
+      </svg>
+    </div>
     <span class="badge">{{ exito|yesno:"Cuenta verificada,Enlace inválido" }}</span>
     <h1>SEG-VIAL Curicó</h1>
     <p>{{ mensaje }}</p>

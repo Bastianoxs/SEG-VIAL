@@ -1,29 +1,29 @@
 import os
 from pathlib import Path
 from datetime import timedelta
+from corsheaders.defaults import default_headers
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_PKG = __package__ or 'proyecto_vial'
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-curico-vial-dev-key-2026')
 DEBUG = os.environ.get('DJANGO_DEBUG', 'True') == 'True'
-ALLOWED_HOSTS = ["*"]
+
+ALLOWED_HOSTS = ["*", ".trycloudflare.com"]
 USE_X_FORWARDED_HOST = True
-CORS_ALLOW_ALL_ORIGINS = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost",
-    "https://localhost",
-    "capacitor://localhost",
-    "http://127.0.0.1:8000",
-    "http://192.168.2.100:8000",
-]
+
+CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = False
+CORS_ALLOW_HEADERS = list(default_headers) + [
+    "x-client-platform",
+]
 
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost",
     "https://localhost",
     "capacitor://localhost",
+    "http://127.0.0.1:8000",
     "http://192.168.2.100:8000",
     "https://*.trycloudflare.com",
     "https://*.ngrok-free.app",
@@ -114,6 +114,7 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATICFILES_DIRS = [BASE_DIR / 'static'] if (BASE_DIR / 'static').exists() else []
 
 # Almacenamiento multimedia: Amazon S3 en producción o carpeta /media/ en local
 if os.environ.get('USE_AWS') == 'True':
@@ -127,7 +128,6 @@ if os.environ.get('USE_AWS') == 'True':
         'default': {'BACKEND': 'storages.backends.s3boto3.S3Boto3Storage'},
         'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
     }
-    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
@@ -150,11 +150,6 @@ SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(hours=12),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
 }
-
-CORS_ALLOW_ALL_ORIGINS = True
-
-USE_X_FORWARDED_HOST = True
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # --- CONFIGURACIÓN DE CORREO ELECTRÓNICO (VERIFICACIÓN Y RECUPERACIÓN) ---
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'bastianxd991@gmail.com')

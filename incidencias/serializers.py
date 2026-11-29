@@ -1,7 +1,14 @@
 import re
 from django.contrib.auth import authenticate
 from rest_framework import serializers
-from .models import Usuario, ClasificacionRiesgo, Incidencia, HistorialEstado, ReporteClimatico
+from .models import (
+    Usuario,
+    ClasificacionRiesgo,
+    Incidencia,
+    HistorialEstado,
+    ReporteClimatico,
+    PerfilSancionUsuario,
+)
 
 
 def validar_complejidad_password(password):
@@ -76,7 +83,6 @@ class LoginCiudadanoSerializer(serializers.Serializer):
         identificador = attrs.get('username', '').strip()
         password = attrs.get('password', '')
 
-        # Permite iniciar sesión ingresando el nombre de usuario o el correo registrado
         user_obj = Usuario.objects.filter(username__iexact=identificador).first()
         if not user_obj and '@' in identificador:
             user_obj = Usuario.objects.filter(email__iexact=identificador).first()
@@ -108,14 +114,34 @@ class NuevaPasswordSerializer(serializers.Serializer):
 
 
 class PerfilUsuarioSerializer(serializers.ModelSerializer):
+    sancion_info = serializers.SerializerMethodField()
+
     class Meta:
         model = Usuario
         fields = (
             'id', 'username', 'rut', 'email', 'foto', 'is_staff',
             'email_verificado', 'nombre_completo', 'fecha_nacimiento',
-            'telefono', 'transporte_preferido', 'sector_habitual'
+            'telefono', 'transporte_preferido', 'sector_habitual',
+            'sancion_info',
         )
-        read_only_fields = ('id', 'username', 'rut', 'email', 'is_staff', 'email_verificado')
+        read_only_fields = ('id', 'username', 'rut', 'email', 'is_staff', 'email_verificado', 'sancion_info')
+
+    def get_sancion_info(self, obj):
+        perfil = getattr(obj, 'estado_sancion', None)
+        if not perfil:
+            return {
+                'sanciones_count': 0,
+                'puede_reportar': True,
+                'mensaje': '',
+                'bloqueado_permanente': False,
+            }
+        puede, msg = perfil.puede_reportar()
+        return {
+            'sanciones_count': perfil.sanciones_count,
+            'puede_reportar': puede,
+            'mensaje': msg,
+            'bloqueado_permanente': perfil.bloqueado_permanente,
+        }
 
 
 class ClasificacionRiesgoSerializer(serializers.ModelSerializer):
@@ -137,21 +163,10 @@ class HistorialEstadoSerializer(serializers.ModelSerializer):
 
 class IncidenciaSerializer(serializers.ModelSerializer):
     clasificacion_detalle = ClasificacionRiesgoSerializer(source='clasificacion', read_only=True)
-
-    class Meta:
-        model = Incidencia
-        fields = (
-            'id', 'clasificacion', 'clasificacion_detalle',
-            'latitud', 'longitud', 'fotografia',
-            'estado_actual', 'fecha_creacion', 'fecha_expiracion'
-        )
-        read_only_fields = ('estado_actual', 'fecha_creacion', 'fecha_expiracion')
-
-
-class IncidenciaMunicipalSerializer(serializers.ModelSerializer):
-    clasificacion_detalle = ClasificacionRiesgoSerializer(source='clasificacion', read_only=True)
-    denunciante_auditoria = serializers.SerializerMethodField()
-    historial = HistorialEstadoSerializer(many=True, read_only=True)
+    likes_count = serializers.SerializerMethodField()
+    dislikes_count = serializers.SerializerMethodField()
+    mi_voto = serializers.SerializerMethodField()
+    sospechoso_falso = serializers.SerializerMethodField()
 
     class Meta:
         model = Incidencia
@@ -159,15 +174,64 @@ class IncidenciaMunicipalSerializer(serializers.ModelSerializer):
             'id', 'clasificacion', 'clasificacion_detalle',
             'latitud', 'longitud', 'fotografia',
             'estado_actual', 'fecha_creacion', 'fecha_expiracion',
-            'denunciante_auditoria', 'historial'
+            'likes_count', 'dislikes_count', 'mi_voto', 'sospechoso_falso',
+        )
+        read_only_fields = ('estado_actual', 'fecha_creacion', 'fecha_expiracion')
+
+    def get_likes_count(self, obj):
+        return obj.votos.filter(tipo='like').count()
+
+    def get_dislikes_count(self, obj):
+        return obj.votos.filter(tipo='dislike').count()
+
+    def get_sospechoso_falso(self, obj):
+        return obj.votos.filter(tipo='dislike').count() >= 3
+
+    def get_mi_voto(self, obj):
+        request = self.context.get('request')
+        if request and request.user and request.user.is_authenticated:
+            voto = obj.votos.filter(usuario=request.user).first()
+            return voto.tipo if voto else None
+        return None
+
+
+class IncidenciaMunicipalSerializer(serializers.ModelSerializer):
+    clasificacion_detalle = ClasificacionRiesgoSerializer(source='clasificacion', read_only=True)
+    denunciante_auditoria = serializers.SerializerMethodField()
+    historial = HistorialEstadoSerializer(many=True, read_only=True)
+    likes_count = serializers.SerializerMethodField()
+    dislikes_count = serializers.SerializerMethodField()
+    sospechoso_falso = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Incidencia
+        fields = (
+            'id', 'clasificacion', 'clasificacion_detalle',
+            'latitud', 'longitud', 'fotografia',
+            'estado_actual', 'fecha_creacion', 'fecha_expiracion',
+            'denunciante_auditoria', 'historial',
+            'likes_count', 'dislikes_count', 'sospechoso_falso',
         )
 
+    def get_likes_count(self, obj):
+        return obj.votos.filter(tipo='like').count()
+
+    def get_dislikes_count(self, obj):
+        return obj.votos.filter(tipo='dislike').count()
+
+    def get_sospechoso_falso(self, obj):
+        return obj.votos.filter(tipo='dislike').count() >= 3
+
     def get_denunciante_auditoria(self, obj):
+        perfil = getattr(obj.usuario, 'estado_sancion', None)
         return {
             'username': obj.usuario.username,
             'rut': obj.usuario.rut,
             'email': obj.usuario.email,
+            'sanciones_previas': perfil.sanciones_count if perfil else 0,
+            'bloqueado_permanente': perfil.bloqueado_permanente if perfil else False,
         }
+
 
 class ReporteClimaticoSerializer(serializers.ModelSerializer):
     nivel_texto = serializers.CharField(source='get_nivel_inundacion_display', read_only=True)

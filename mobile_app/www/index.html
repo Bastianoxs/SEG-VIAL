@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#0f172a">
-  <title>Seguridad Vial</title>
+  <meta name="theme-color" content="#080809">
+  <title>SEG·VIAL | Curicó</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="css/reporte_ciudadano.css">
 </head>
@@ -19,14 +19,12 @@
       <div class="page-header">
         <div class="brand-logo-wrap">
           <svg class="brand-logo-svg" viewBox="0 0 100 100" fill="none">
-            <path d="M15 45 C 15 20, 50 15, 50 15" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" />
-            <path d="M50 15 C 50 15, 85 20, 85 45" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" />
-            <path d="M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
-            <path d="M43 72 L48 48 H52 L57 72 Z" fill="#FFFFFF"/>
-            <path d="M50 51 V56" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
-            <path d="M50 61 V67" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+            <path d="M50 8 L88 22 V50 C88 73 71 88 50 94 C29 88 12 73 12 50 V22 L50 8 Z" fill="#141417" stroke="#7AA4B5" stroke-width="5"/>
+            <path d="M50 16 L80 27 V49 C80 68 66 80 50 86 C34 80 20 68 20 49 V27 L50 16 Z" fill="#0B0B0D"/>
+            <path d="M50 28 C39 28 31 36 31 46 C31 59 50 75 50 75 C50 75 69 59 69 46 C69 36 61 28 50 28 Z" fill="#FFFFFF"/>
+            <circle cx="50" cy="46" r="7" fill="#0B0B0D"/>
           </svg>
-          <span class="brand-logo-text">Seguridad <span>Vial</span></span>
+          <span class="brand-logo-text">SEG<span>·</span>VIAL</span>
         </div>
         <span class="header-count" id="contadorCerca">0 alertas</span>
       </div>
@@ -64,14 +62,12 @@
       <div class="top-bar">
         <div class="brand-pill" onclick="centrarEnUsuario()">
           <svg class="brand-logo-svg" viewBox="0 0 100 100" fill="none">
-            <path d="M15 45 C 15 20, 50 15, 50 15" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" />
-            <path d="M50 15 C 50 15, 85 20, 85 45" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" />
-            <path d="M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
-            <path d="M43 72 L48 48 H52 L57 72 Z" fill="#FFFFFF"/>
-            <path d="M50 51 V56" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
-            <path d="M50 61 V67" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+            <path d="M50 8 L88 22 V50 C88 73 71 88 50 94 C29 88 12 73 12 50 V22 L50 8 Z" fill="#141417" stroke="#7AA4B5" stroke-width="5"/>
+            <path d="M50 16 L80 27 V49 C80 68 66 80 50 86 C34 80 20 68 20 49 V27 L50 16 Z" fill="#0B0B0D"/>
+            <path d="M50 28 C39 28 31 36 31 46 C31 59 50 75 50 75 C50 75 69 59 69 46 C69 36 61 28 50 28 Z" fill="#FFFFFF"/>
+            <circle cx="50" cy="46" r="7" fill="#0B0B0D"/>
           </svg>
-          <span class="brand-logo-text">Seguridad <span>Vial</span></span>
+          <span class="brand-logo-text">SEG<span>·</span>VIAL</span>
         </div>
 
         <div class="top-pills-row">
@@ -255,14 +251,12 @@
       <div class="page-header">
         <div class="brand-logo-wrap">
           <svg class="brand-logo-svg" viewBox="0 0 100 100" fill="none">
-            <path d="M15 45 C 15 20, 50 15, 50 15" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" />
-            <path d="M50 15 C 50 15, 85 20, 85 45" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" />
-            <path d="M22 36 L50 25 L78 36 V52 C78 68, 50 78, 50 82 C50 78, 22 68, 22 52 Z" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
-            <path d="M43 72 L48 48 H52 L57 72 Z" fill="#FFFFFF"/>
-            <path d="M50 51 V56" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
-            <path d="M50 61 V67" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+            <path d="M50 8 L88 22 V50 C88 73 71 88 50 94 C29 88 12 73 12 50 V22 L50 8 Z" fill="#141417" stroke="#7AA4B5" stroke-width="5"/>
+            <path d="M50 16 L80 27 V49 C80 68 66 80 50 86 C34 80 20 68 20 49 V27 L50 16 Z" fill="#0B0B0D"/>
+            <path d="M50 28 C39 28 31 36 31 46 C31 59 50 75 50 75 C50 75 69 59 69 46 C69 36 61 28 50 28 Z" fill="#FFFFFF"/>
+            <circle cx="50" cy="46" r="7" fill="#0B0B0D"/>
           </svg>
-          <span class="brand-logo-text">Seguridad <span>Vial</span></span>
+          <span class="brand-logo-text">SEG<span>·</span>VIAL</span>
         </div>
         <span class="header-count">Mi espacio</span>
       </div>
@@ -328,6 +322,8 @@
         </div>
 
         <div id="profileSection" style="display:none;">
+          <div id="sancionEstadoBox" class="sancion-alert-card" style="display:none;"></div>
+
           <div class="card-box">
             <div class="profile-hero">
               <div class="profile-avatar-lg" id="profileAvatarLg">U</div>
@@ -437,7 +433,7 @@
             </div>
 
             <div class="flood-level-opt" id="floodOpt2" onclick="seleccionarNivelInundacion(2)">
-              <div class="flood-badge-num" style="background:#1D4ED8;">T2</div>
+              <div class="flood-badge-num" style="background:#7AA4B5; color:#080809;">T2</div>
               <div>
                 <div class="flood-opt-title">Tipo 2 — Bajo las rodillas</div>
                 <div class="flood-opt-desc">El agua llega hasta un poco más abajo de las rodillas.</div>
